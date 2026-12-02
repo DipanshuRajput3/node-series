@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="author" content="Dipanshu Rajput">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Login + JWT ka flow, step by step</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Hind:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EBEEF3;--surface:#FFFFFF;--surface-2:#F2F4F8;--ink:#1B1F3B;--muted:#566079;--line:#D3D9E4;
+  --board:#F4C430;--board-ink:#1B1F3B;
+  --go:#1E7F47;--stop:#C23A2F;--wait:#9A6600;--info:#2B59C3;--req:#7B4FC9;--db:#0F7A69;
+  --code-bg:#1B1F3B;--code-ink:#DCE1EF;--code-ln:#69718F;--code-hl:rgba(244,196,48,.15);
+  --track:#A3ABBD;
+  --display:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --body:"Hind",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#131626;--surface:#1B1F33;--surface-2:#23283F;--ink:#E6E9F3;--muted:#9AA2BA;--line:#2F3552;
+    --go:#46B87A;--stop:#F06A5E;--wait:#E5B64A;--info:#86A8FF;--req:#B596F5;--db:#3CC2AC;
+    --code-bg:#0E1120;--code-ln:#5E6788;--code-hl:rgba(244,196,48,.13);--track:#4A5273;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#131626;--surface:#1B1F33;--surface-2:#23283F;--ink:#E6E9F3;--muted:#9AA2BA;--line:#2F3552;
+  --go:#46B87A;--stop:#F06A5E;--wait:#E5B64A;--info:#86A8FF;--req:#B596F5;--db:#3CC2AC;
+  --code-bg:#0E1120;--code-ln:#5E6788;--code-hl:rgba(244,196,48,.13);--track:#4A5273;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+img,svg{max-width:100%}
+code{font-family:var(--mono);font-size:.84em;background:var(--surface-2);border:1px solid var(--line);padding:0 5px;border-radius:4px;white-space:nowrap}
+b,strong{font-weight:700}
+:focus-visible{outline:3px solid var(--info);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1260px;margin:0 auto;padding:0 20px}
+
+/* ---------- Hero ---------- */
+.hero{padding:56px 20px 30px}
+.hero h1{font-family:var(--display);font-stretch:118%;font-weight:850;font-size:clamp(38px,7.2vw,86px);line-height:.98;letter-spacing:-.02em;margin:0 0 20px;max-width:15ch}
+.lede{font-size:clamp(17px,1.6vw,20px);max-width:62ch;margin:0 0 34px;color:var(--ink)}
+.lede span{color:var(--muted)}
+.metros{display:grid;grid-template-columns:minmax(0,1fr);gap:26px;margin:0 0 34px}
+.metro{min-width:0}
+.metro-name{display:flex;align-items:baseline;gap:10px;font-weight:700;font-size:16px}
+.metro-name small{font-weight:500;color:var(--muted);font-size:14px}
+.stops{display:flex;list-style:none;margin:0;padding:10px 0 6px;overflow-x:auto;scrollbar-width:thin}
+.stops li{flex:0 0 auto;position:relative;padding:30px 22px 0 0;font-family:var(--mono);font-size:13px;white-space:nowrap}
+.stops li::before{content:"";position:absolute;top:10px;left:0;right:0;height:6px;background:var(--c);border-radius:0}
+.stops li:first-child::before{border-radius:3px 0 0 3px}
+.stops li:last-child::before{right:auto;width:18px;border-radius:0 3px 3px 0}
+.stops li::after{content:"";position:absolute;top:4px;left:0;width:18px;height:18px;border-radius:50%;background:var(--surface);border:4px solid var(--track);animation:lit .35s ease-out forwards;animation-delay:calc(var(--i,0) * 70ms + 200ms)}
+@keyframes lit{to{border-color:var(--c)}}
+@media (prefers-reduced-motion: reduce){.stops li::after{animation:none;border-color:var(--c)}html{scroll-behavior:auto}}
+.cta{display:inline-block;background:var(--board);color:var(--board-ink);font-weight:700;text-decoration:none;padding:12px 20px;border-radius:6px;box-shadow:inset 0 0 0 3px var(--board),inset 0 0 0 5px var(--board-ink);font-size:17px}
+
+/* ---------- Sections ---------- */
+.sec{padding:46px 20px}
+.sec h2{font-family:var(--display);font-stretch:112%;font-weight:800;font-size:clamp(26px,3.4vw,40px);line-height:1.08;margin:0 0 10px;letter-spacing:-.01em}
+.sec-lede{max-width:68ch;margin:0 0 22px;color:var(--muted)}
+.sec-lede b{color:var(--ink)}
+hr.rule{border:0;border-top:1px solid var(--line);margin:0}
+
+/* ---------- Simulator ---------- */
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.tab{display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:8px 12px 7px;font:inherit;cursor:pointer;max-width:230px;line-height:1.3}
+.tab b{font-size:15px;font-weight:700}
+.tab span{font-size:13px;color:var(--muted);margin-top:2px}
+.tab:hover{border-color:var(--ink)}
+.tab[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.tab[aria-selected="true"] span{color:inherit;opacity:.78}
+.scn-intro{margin:14px 0 4px;max-width:80ch;color:var(--muted);font-size:16px}
+.track{display:flex;align-items:center;overflow-x:auto;padding:10px 2px 12px;position:relative;scrollbar-width:thin;margin-bottom:6px}
+.track button{flex:0 0 auto;width:24px;height:28px;border:0;background:transparent;position:relative;cursor:pointer;padding:0}
+.track button::before{content:"";position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;background:var(--track)}
+.track button:first-child::before{left:50%}
+.track button:last-child::before{right:50%}
+.track button::after{content:"";position:absolute;left:50%;top:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:var(--surface);border:3px solid var(--track)}
+.track button.err::after{border-color:var(--stop)}
+.track button.done::before{background:var(--ink)}
+.track button.done::after{background:var(--ink);border-color:var(--ink)}
+.track button.done.err::after{background:var(--stop);border-color:var(--stop)}
+.track button.cur::before{background:linear-gradient(90deg,var(--ink) 50%,var(--track) 50%)}
+.track button.cur::after{width:20px;height:20px;margin:-10px 0 0 -10px;background:var(--board);border:3px solid var(--board-ink)}
+
+.sim{display:grid;gap:14px;grid-template-columns:230px minmax(0,1fr) minmax(0,390px);grid-template-rows:auto 1fr auto;grid-template-areas:"files code explain" "files code ctrl" "stack term resp";align-items:start}
+.files{grid-area:files}.code{grid-area:code}.explain{grid-area:explain}.ctrl{grid-area:ctrl}.stack{grid-area:stack}.term{grid-area:term}.resp{grid-area:resp}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.panel h3{font-size:14px;font-weight:600;color:var(--muted);margin:0 0 8px;font-family:var(--body)}
+.panel h3 + * {margin-top:0}
+.files h3:not(:first-child){margin-top:16px}
+.tree-row{display:flex;align-items:center;gap:7px;padding:3px 6px;border-radius:6px;font-family:var(--mono);font-size:12.5px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tree-row .dot{flex:0 0 7px;width:7px;height:7px;border-radius:50%;border:1.5px solid var(--track)}
+.tree-row.folder{color:var(--muted)}
+.tree-row.folder .dot{visibility:hidden}
+.tree-row.seen .dot{background:var(--go);border-color:var(--go)}
+.tree-row.on{background:var(--board);color:var(--board-ink);font-weight:600}
+.tree-row.on .dot{background:var(--board-ink);border-color:var(--board-ink)}
+.legend-mini{font-size:12.5px;color:var(--muted);margin-top:12px;line-height:1.4}
+
+.code{background:var(--code-bg);border:0;padding:0;overflow:hidden;align-self:stretch;display:flex;flex-direction:column}
+.code-head{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.08);color:#C9CFE0;font-family:var(--mono);font-size:12.5px}
+.code-head #codePath{color:#fff;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.code-head #codeLine{color:var(--board);white-space:nowrap}
+.code-body{overflow:auto;padding:10px 0 14px;position:relative;font-family:var(--mono);font-size:13.5px;line-height:1.7;color:var(--code-ink);max-height:520px;flex:1}
+.lines{display:inline-block;min-width:100%}
+.ln{display:flex;white-space:pre;border-left:3px solid transparent;padding-right:16px;transition:background .2s}
+.ln .no{flex:0 0 42px;text-align:right;padding-right:14px;color:var(--code-ln);user-select:none}
+.ln.on{background:var(--code-hl);border-left-color:var(--board)}
+.ln.on .no{color:var(--board);font-weight:600}
+.t-k{color:#FF9E64}.t-s{color:#A9DC8C}.t-c{color:#7E88A8;font-style:italic}.t-n{color:#7DCFFF}.t-key{color:#9DB7FF}
+.ext-card{padding:26px 22px;color:var(--code-ink)}
+.ext-card .big{font-size:42px;line-height:1}
+.ext-card h4{font-family:var(--display);font-stretch:110%;font-size:22px;margin:10px 0 12px;color:#fff;font-weight:800}
+.ext-card pre{background:rgba(255,255,255,.06);border-left:3px solid var(--board);border-radius:0 8px 8px 0;padding:12px 14px;white-space:pre-wrap;word-break:break-word;font-family:var(--mono);font-size:13.5px;line-height:1.65;margin:0}
+.ext-card.bad pre{border-left-color:#F06A5E}
+.ext-card.ok pre{border-left-color:#46B87A}
+
+.board{background:var(--board);color:var(--board-ink);border-radius:4px;padding:14px 16px 16px;box-shadow:inset 0 0 0 3px var(--board),inset 0 0 0 5px var(--board-ink)}
+.board-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.tag{display:inline-flex;align-items:center;gap:6px;background:var(--board-ink);color:#fff;border-radius:999px;padding:1px 10px 0;font-size:12.5px;font-weight:500;white-space:nowrap}
+.tag i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.board-title{font-family:var(--display);font-stretch:112%;font-weight:800;font-size:clamp(20px,2vw,25px);line-height:1.15;margin-top:8px}
+.explain-text{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin-top:12px;font-size:16.5px;line-height:1.62}
+.explain-text code{white-space:normal;word-break:break-word}
+.explain-text .flow{display:block;margin-top:10px;padding:10px 12px;background:var(--surface-2);border-radius:8px;font-size:15px;line-height:1.55}
+
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px}
+.btn{font:inherit;font-weight:600;font-size:15px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);padding:8px 14px;border-radius:8px;cursor:pointer;min-height:42px;line-height:1.2}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--ink);color:var(--bg);flex:1 1 auto;min-width:110px}
+.btn.primary:hover{opacity:.92;background:var(--ink)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.kbd-hint{font-size:12.5px;color:var(--muted);width:100%;margin-top:2px}
+
+.stack ol{list-style:none;margin:0;padding:0;font-family:var(--mono);font-size:12.5px;line-height:1.55}
+.stack li{padding:2px 0;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stack li:last-child{color:var(--ink);font-weight:600}
+.stack li .arr{color:var(--track)}
+.stack .note{font-family:var(--body);font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.4}
+.term pre,.resp pre{background:var(--code-bg);color:#CFE3D5;border-radius:8px;margin:0;padding:10px 12px;font-family:var(--mono);font-size:12.5px;line-height:1.6;white-space:pre-wrap;word-break:break-word;overflow:auto}
+.term pre{min-height:128px;max-height:230px}
+.term .old{color:#6F7894}
+.term .new{color:var(--board)}
+.resp pre{max-height:260px;color:var(--code-ink)}
+.resp .empty{color:var(--muted);font-size:15px;padding:6px 0}
+.status{display:inline-block;font-weight:700;font-size:14px;padding:1px 11px 0;border-radius:999px;margin-bottom:8px;font-family:var(--body)}
+.status.s2{background:#1E7F47;color:#fff}.status.s4{background:#F4C430;color:#1B1F3B}.status.s5{background:#C23A2F;color:#fff}
+
+@media (max-width:1120px){
+  .sim{grid-template-columns:220px minmax(0,1fr);grid-template-rows:none;grid-template-areas:"explain explain" "ctrl ctrl" "files code" "stack code" "term resp"}
+}
+@media (max-width:760px){
+  .hero{padding-top:36px}
+  .sec{padding:36px 16px}
+  .wrap{padding:0 16px}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:thin}
+  .tab{flex:0 0 auto;max-width:210px}
+  .sim{display:flex;flex-direction:column}
+  .explain{order:1}.code{order:2}.term{order:3}.resp{order:4}.stack{order:5}.files{order:6}
+  .ctrl{order:9;position:sticky;bottom:0;z-index:5;border-radius:12px 12px 0 0;margin:0 -16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 20px rgba(0,0,0,.12)}
+  .kbd-hint{display:none}
+  .ctrl{flex-wrap:nowrap;gap:6px}
+  .ctrl .btn{font-size:14.5px;padding:8px 11px}
+  #bReset{display:none}
+  .btn.primary{min-width:0}
+  .code-body{max-height:400px;font-size:12.8px}
+  .explain-text{font-size:16px}
+}
+
+/* ---------- Roles ---------- */
+.roles{border-top:2px solid var(--ink)}
+.role{display:grid;grid-template-columns:minmax(170px,230px) minmax(0,1.3fr) minmax(0,1fr);gap:18px;padding:14px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.role-name{font-family:var(--mono);font-size:14px;font-weight:600;display:flex;gap:10px;align-items:baseline}
+.role-name span{font-family:var(--body);font-size:20px}
+.role-rail{color:var(--muted);font-size:15.5px;border-left:3px solid var(--board);padding-left:12px}
+.role-head{font-size:13.5px;color:var(--muted);font-weight:600;padding:8px 0;border-bottom:1px solid var(--line)}
+@media (max-width:760px){
+  .role{grid-template-columns:minmax(0,1fr);gap:4px}
+  .role-head{display:none}
+}
+
+/* ---------- next() rail ---------- */
+.flags{display:flex;flex-wrap:wrap;gap:10px 22px;margin:0 0 26px;font-size:15.5px}
+.flags div{display:flex;align-items:center;gap:8px}
+.flag{width:16px;height:12px;border-radius:2px;display:inline-block}
+.rail-wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:36px;align-items:start}
+.rail{list-style:none;margin:0;padding:0;position:relative}
+.rail::before{content:"";position:absolute;left:10px;top:12px;bottom:18px;width:6px;background:var(--go);border-radius:3px}
+.rail.red::before{background:repeating-linear-gradient(to bottom,var(--stop) 0 10px,transparent 10px 16px)}
+.st{position:relative;padding:0 0 22px 46px}
+.st::before{content:"";position:absolute;left:2px;top:3px;width:22px;height:22px;border-radius:50%;background:var(--surface);border:5px solid var(--ink)}
+.rail.red .st::before{border-color:var(--stop)}
+.st-name{font-family:var(--mono);font-weight:600;font-size:15px}
+.st-do{color:var(--muted);font-size:15.5px;margin:2px 0 4px}
+.ex{display:inline-block;font-size:13.5px;padding:1px 10px 0;border-radius:999px;border:1.5px solid currentColor;margin:4px 6px 0 0;font-weight:600}
+.ex.go{color:var(--go)}.ex.stop{color:var(--stop)}.ex.end{color:var(--info)}.ex.skip{color:var(--muted)}
+.rail-gap{font-size:14px;color:var(--stop);font-weight:600;margin:6px 0 14px 46px}
+.side-note{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--board);border-radius:0 10px 10px 0;padding:16px 18px;font-size:16px}
+.side-note h3{margin:0 0 8px;font-size:18px;font-family:var(--display);font-stretch:108%;font-weight:800}
+.side-note p{margin:0 0 10px}
+.side-note pre{background:var(--code-bg);color:var(--code-ink);font-family:var(--mono);font-size:12.8px;border-radius:8px;padding:10px 12px;overflow-x:auto;margin:6px 0 10px;line-height:1.6}
+@media (max-width:900px){.rail-wrap{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- Require tree ---------- */
+.deps-wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:36px;align-items:start}
+.deps-scroll{overflow-x:auto;padding-bottom:6px}
+.deps,.deps ul{list-style:none;margin:0;padding:0}
+.deps ul{padding-left:26px}
+.deps li{position:relative;padding:5px 0 5px 20px}
+.deps > li{padding-left:0}
+.deps ul > li::before{content:"";position:absolute;left:0;top:0;bottom:0;border-left:2px solid var(--track)}
+.deps ul > li:last-child::before{bottom:auto;height:22px}
+.deps ul > li::after{content:"";position:absolute;left:0;top:22px;width:16px;border-top:2px solid var(--track)}
+.dn{display:inline-flex;gap:9px;align-items:center;background:var(--surface);border:1.5px solid var(--ink);border-radius:8px;padding:4px 11px 4px 5px;font-family:var(--mono);font-size:13px;white-space:nowrap}
+.dn.pkg{border-style:dashed;border-color:var(--track);color:var(--muted)}
+.dn small{font-family:var(--body);color:var(--muted);font-size:12.5px}
+.ord{background:var(--board);color:var(--board-ink);border-radius:50%;min-width:24px;height:24px;display:inline-grid;place-items:center;font-family:var(--body);font-weight:700;font-size:12.5px;padding-top:1px}
+.dn.pkg .ord{background:var(--surface-2);color:var(--muted)}
+@media (max-width:900px){.deps-wrap{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- Concepts ---------- */
+.concepts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 40px}
+.concept{border-left:4px solid var(--ink);padding:2px 0 2px 16px}
+.concept h3{margin:0 0 4px;font-family:var(--mono);font-size:15.5px;font-weight:600}
+.concept p{margin:0;color:var(--muted);font-size:16px}
+.concept p b{color:var(--ink)}
+@media (max-width:760px){.concepts{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- Mistakes ---------- */
+.mistakes{list-style:none;margin:0;padding:0;counter-reset:m}
+.mistake{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px 28px;padding:20px 0;border-top:1px solid var(--line)}
+.mistake h3{margin:0 0 6px;font-size:18px;font-weight:700;line-height:1.3}
+.mistake p{margin:0;color:var(--muted);font-size:15.5px}
+.mistake .errmsg{display:block;margin-top:8px;font-family:var(--mono);font-size:12.5px;color:var(--stop);word-break:break-word}
+.pair{display:grid;gap:8px}
+.pair pre{margin:0;background:var(--code-bg);color:var(--code-ink);font-family:var(--mono);font-size:12.8px;line-height:1.6;border-radius:8px;padding:10px 12px 10px 38px;overflow-x:auto;position:relative}
+.pair pre::before{position:absolute;left:12px;top:10px;font-family:var(--body);font-weight:700}
+.pair .bad::before{content:"✗";color:#F06A5E}
+.pair .good::before{content:"✓";color:#46B87A}
+@media (max-width:820px){.mistake{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- Quiz ---------- */
+.quiz{display:grid;gap:18px;max-width:860px}
+.q{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.q h3{margin:0 0 10px;font-size:17.5px;font-weight:700;line-height:1.35}
+.q-opts{display:grid;gap:8px}
+.q-opt{font:inherit;text-align:left;border:1.5px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:8px;padding:9px 12px;cursor:pointer;font-size:15.5px;line-height:1.4}
+.q-opt:hover:not(:disabled){border-color:var(--ink)}
+.q-opt:disabled{cursor:default}
+.q-opt.right{border-color:var(--go);background:color-mix(in srgb,var(--go) 14%,var(--surface));font-weight:600}
+.q-opt.wrong{border-color:var(--stop);background:color-mix(in srgb,var(--stop) 12%,var(--surface))}
+.q-why{margin:10px 0 0;font-size:15.5px;color:var(--muted)}
+.q-why b{color:var(--ink)}
+.score{font-weight:700;font-size:18px;margin-top:4px}
+.btn.small{min-height:36px;padding:6px 12px;font-size:14px}
+
+footer{padding:30px 20px 60px;color:var(--muted);font-size:15px}
+footer p{max-width:70ch;margin:0}
+
+
+.series{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:14.5px;padding:14px 20px 0}
+.series span{color:var(--muted)}
+.series a{color:var(--ink);font-weight:600;text-decoration:none;border-bottom:2px solid var(--line);padding-bottom:1px}
+.series a:hover{border-bottom-color:var(--ink)}
+.series a[aria-current="page"]{border-bottom-color:var(--board)}
+.newb{margin-left:auto;font-family:var(--body);font-size:11px;font-weight:700;background:var(--req);color:#fff;border-radius:999px;padding:0 7px;line-height:1.6}
+.tree-row.on .newb{background:var(--board-ink)}
+.newb{flex:0 0 auto}
+.tnm{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sim{grid-template-columns:268px minmax(0,1fr) minmax(0,370px)}
+@media (max-width:1120px){.sim{grid-template-columns:262px minmax(0,1fr)}}
+.install{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 30px}
+.install pre{margin:0;background:var(--code-bg);color:#CFE3D5;font-family:var(--mono);font-size:13.5px;border-radius:8px;padding:10px 14px;overflow-x:auto;max-width:100%}
+.install small{color:var(--muted);font-size:14px;max-width:46ch}
+
+.journey{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.jcol h3{font-family:var(--display);font-stretch:110%;font-weight:800;font-size:21px;margin:0 0 12px}
+.jstep{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;padding:0 0 14px;position:relative}
+.jstep::before{content:"";position:absolute;left:16px;top:30px;bottom:0;width:2px;background:var(--track)}
+.jstep:last-child::before{display:none}
+.jn{width:32px;height:32px;border-radius:50%;background:var(--board);color:var(--board-ink);font-weight:700;display:grid;place-items:center;position:relative;z-index:1}
+.jstep p{margin:4px 0 0;font-size:15.5px}
+.jstep code{white-space:normal;word-break:break-all}
+@media (max-width:820px){.journey{grid-template-columns:minmax(0,1fr)}}
+
+.tok{font-family:var(--mono);font-size:14px;line-height:1.7;word-break:break-all;background:var(--code-bg);border-radius:10px;padding:14px 16px;margin:0 0 18px}
+.tok .p1{color:#FF9E64}.tok .p2{color:#B596F5}.tok .p3{color:#46B87A}.tok .dot{color:#fff;font-weight:700}
+.tparts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.tpart{border-top:5px solid var(--tc);padding-top:10px}
+.tpart h3{margin:0 0 4px;font-size:18px}
+.tpart p{margin:0 0 8px;color:var(--muted);font-size:15.5px}
+.tpart pre{margin:0;background:var(--code-bg);color:var(--code-ink);font-family:var(--mono);font-size:12.6px;border-radius:8px;padding:10px 12px;overflow-x:auto;line-height:1.6}
+.warn{margin-top:18px;padding:12px 16px;border-left:5px solid var(--stop);background:var(--surface);border-radius:0 10px 10px 0;font-size:16px}
+@media (max-width:860px){.tparts{grid-template-columns:minmax(0,1fr)}}
+.psteps{list-style:none;margin:0;padding:0;counter-reset:ps;display:grid;gap:10px;max-width:760px}
+.psteps li{counter-increment:ps;display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start;font-size:16px}
+.psteps li::before{content:counter(ps);width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:14px}
+.psteps code{white-space:normal;word-break:break-all}
+</style>
+</head>
+<body>
+<nav class="series wrap" aria-label="Series"><span>Seekhne ki series:</span><a href="0a-functions.html">0A. Functions</a><a href="0b-objects-json.html">0B. Objects + JSON</a><a href="0c-modules-errors.html">0C. Modules + Errors</a><a href="1-flow.html">1. Flow simulator</a><a href="2-errors.html">2. Error padhna</a><a href="3-login-jwt.html" aria-current="page">3. Login + JWT</a><a href="4-crud.html">4. CRUD</a><a href="5-models.html">5. Models ka rishta</a><a href="6-deploy.html">6. Deploy</a><a href="7-async.html">7. Async flow</a><a href="8-validation.html">8. Validation + Middleware</a><a href="9-http-rest.html">9. HTTP + REST</a><a href="index.html">Saare parts</a></nav>
+
+<header class="hero wrap">
+  <h1>Login aur JWT ka poora flow</h1>
+  <p class="lede">Part 1 wala app ab aage badhta hai: <b>express-async-handler</b> se try/catch gayab, <b>bcrypt</b> se password safe, aur <b>JWT</b> se login aur protected routes. Wahi simulator, wahi tareeka — har file, har line, sahi order mein.</p>
+  <div class="install"><pre>npm install bcryptjs jsonwebtoken express-async-handler</pre><small>Hum <b>bcryptjs</b> use kar rahe hain — bcrypt jaisa hi kaam, par pure JavaScript hai, isliye Windows pe install ki dikkat nahi aati.</small></div>
+  <div class="metros">
+    <div class="metro" style="--c:var(--req)">
+      <div class="metro-name">Register <small>naya user</small></div>
+      <ol class="stops"><li>Client</li><li>/api/auth/register</li><li>asyncHandler</li><li>findOne</li><li>bcrypt.hash</li><li>User.create</li><li>jwt.sign</li><li>201 + token</li></ol>
+    </div>
+    <div class="metro" style="--c:var(--info)">
+      <div class="metro-name">Login <small>password check</small></div>
+      <ol class="stops"><li>Client</li><li>/api/auth/login</li><li>findOne +password</li><li>bcrypt.compare</li><li>jwt.sign</li><li>200 + token</li></ol>
+    </div>
+    <div class="metro" style="--c:var(--go)">
+      <div class="metro-name">Protected route <small>token ke saath</small></div>
+      <ol class="stops"><li>Client + token</li><li>/api/users</li><li>protect</li><li>jwt.verify</li><li>findById</li><li>next()</li><li>getUsers</li><li>200</li></ol>
+    </div>
+  </div>
+  <a class="cta" href="#sim">Simulator mein step by step dekho</a>
+</header>
+
+<hr class="rule">
+
+<section id="sim" class="wrap sec" aria-labelledby="simTitle">
+  <h2 id="simTitle">Simulator: ek-ek step chalao</h2>
+  <p class="sec-lede">Pehle <b>Startup</b> wala scenario chalao — wahan asyncHandler ka sabse bada raaz hai. Phir register, login, aur protected route. Naye files pe <b>naya</b> likha hai.</p>
+  <div class="tabs" role="tablist" id="tabs" aria-label="Scenarios"></div>
+  <p class="scn-intro" id="scnIntro"></p>
+  <div class="track" id="track" aria-label="Steps"></div>
+  <div class="sim">
+    <aside class="panel files" aria-label="Project files">
+      <h3>Project files</h3><div id="tree"></div>
+      <h3>Bahar ki duniya</h3><div id="ext"></div>
+      <p class="legend-mini">Peeli = abhi yahan hain. Hari bindi = is scenario mein chal chuki hai.</p>
+    </aside>
+    <div class="panel code" aria-live="polite">
+      <div class="code-head"><span id="codePath"></span><span id="codeLine"></span></div>
+      <div class="code-body" id="codeBody"></div>
+    </div>
+    <div class="explain">
+      <div class="board"><div class="board-top"><span id="stepNo"></span><span class="tag" id="stepTag"></span></div><div class="board-title" id="stepTitle"></div></div>
+      <div class="explain-text" id="stepText"></div>
+    </div>
+    <div class="ctrl" aria-label="Controls">
+      <button class="btn" id="bReset" type="button">Shuru se</button>
+      <button class="btn" id="bPrev" type="button">Peeche</button>
+      <button class="btn primary" id="bNext" type="button">Aage</button>
+      <button class="btn" id="bAuto" type="button">Auto chalao</button>
+      <div class="kbd-hint">Keyboard pe ← aur → keys se bhi chala sakte ho.</div>
+    </div>
+    <div class="panel stack"><h3>Call stack — kaun kiske andar</h3><ol id="stack"></ol><p class="note">Sabse neeche wala abhi chal raha hai.</p></div>
+    <div class="panel term"><h3>Terminal</h3><pre id="term"></pre></div>
+    <div class="panel resp"><h3>Client ko response</h3><div id="resp"></div></div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<section class="wrap sec" aria-labelledby="pkgTitle">
+  <h2 id="pkgTitle">Teen naye packages, teen naye kaam</h2>
+  <div class="roles" id="roles"><div class="role role-head"><div>Package</div><div>Kya karta hai</div><div>Railway misaal</div></div></div>
+</section>
+
+<hr class="rule">
+
+<section class="wrap sec" aria-labelledby="pwTitle">
+  <h2 id="pwTitle">Password ka safar</h2>
+  <p class="sec-lede">Sabse zaroori baat: asli password <b>kahin save nahi hota</b>, aur hash ko wapas password mein <b>badla nahi ja sakta</b>. Login pe bas dobara hash karke milaya jaata hai.</p>
+  <div class="journey">
+    <div class="jcol">
+      <h3>Register pe</h3>
+      <div class="jstep"><span class="jn">1</span><p>User ne bheja <code>aman123</code></p></div>
+      <div class="jstep"><span class="jn">2</span><p><code>bcrypt.genSalt(10)</code> — ek random "salt" bana. Isi wajah se do logon ka same password ho, tab bhi hash alag banta hai.</p></div>
+      <div class="jstep"><span class="jn">3</span><p><code>bcrypt.hash</code> → <code>$2a$10$nRwEHKsFZCJ1zGcJ0FNaFwEaDPjzQNlVLWtKGFY90m54skdVdIk9p</code></p></div>
+      <div class="jstep"><span class="jn">4</span><p>Database mein sirf ye hash gaya. <code>aman123</code> kahin nahi.</p></div>
+    </div>
+    <div class="jcol">
+      <h3>Login pe</h3>
+      <div class="jstep"><span class="jn">1</span><p>User ne bheja <code>aman123</code></p></div>
+      <div class="jstep"><span class="jn">2</span><p>DB se hash nikala. Hash ke andar hi salt chhupa hai: <code>nRwEHKsFZCJ1zGcJ0FNaFw</code></p></div>
+      <div class="jstep"><span class="jn">3</span><p><code>bcrypt.compare</code> ne <code>aman123</code> ko <b>usi salt</b> se dobara hash kiya.</p></div>
+      <div class="jstep"><span class="jn">4</span><p>Naya hash = purana hash? Haan → <code>true</code>. Password kabhi "decrypt" nahi hua.</p></div>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<section class="wrap sec" aria-labelledby="jwtTitle">
+  <h2 id="jwtTitle">JWT token ke teen hisse</h2>
+  <p class="sec-lede">Token dekhne mein random lagta hai, par ye teen hisse hain jo dot (<code>.</code>) se jude hain. Login ke baad client ise sambhal ke rakhta hai, aur har protected request ke saath bhejta hai — jaise movie ka ticket.</p>
+  <div class="tok"><span class="p1">eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9</span><span class="dot">.</span><span class="p2">eyJpZCI6IjY2ZjNkMGUyYTdjOWIxZjRlOGEyYzMxMCIsImlhdCI6MTc5MTM2OTAwMCwiZXhwIjoxNzkxOTczODAwfQ</span><span class="dot">.</span><span class="p3">tO3PLSkYEebQtZEWy0mqYbm-_6amrCO4F73frlPLW70</span></div>
+  <div class="tparts">
+    <div class="tpart" style="--tc:#FF9E64"><h3>1. Header</h3><p>Kaunsa algorithm use hua.</p><pre>{ "alg": "HS256", "typ": "JWT" }</pre></div>
+    <div class="tpart" style="--tc:#B596F5"><h3>2. Payload</h3><p>Asli data: user ki id, kab bana (<code>iat</code>), kab expire hoga (<code>exp</code>, 7 din baad).</p><pre>{
+  "id": "66f3d0e2a7c9b1f4e8a2c310",
+  "iat": 1791369000,
+  "exp": 1791973800
+}</pre></div>
+    <div class="tpart" style="--tc:#46B87A"><h3>3. Signature</h3><p>Pehle do hisse + <code>JWT_SECRET</code> se bani mohar. Payload mein ek akshar badla to mohar match nahi karegi.</p><pre>HMAC-SHA256(
+  header + "." + payload,
+  JWT_SECRET
+)</pre></div>
+  </div>
+  <div class="warn"><b>Dhyaan do:</b> payload <b>encrypt nahi</b> hota, sirf encode hota hai — koi bhi jwt.io pe paste karke padh sakta hai. Isliye token mein password ya koi secret kabhi mat daalo. Signature ka kaam chhupana nahi, <b>chhed-chhaad pakadna</b> hai.</div>
+</section>
+
+<hr class="rule">
+
+<section class="wrap sec" aria-labelledby="pmTitle">
+  <h2 id="pmTitle">Postman mein token kaise bhejein</h2>
+  <ol class="psteps">
+    <li><span>POST <code>http://localhost:5000/api/auth/login</code> bhejo, body mein email aur password.</span></li>
+    <li><span>Response mein se <code>token</code> ki value copy karo (quotes ke bina).</span></li>
+    <li><span>Nayi request banao: GET <code>http://localhost:5000/api/users</code></span></li>
+    <li><span><b>Authorization</b> tab kholo → Type mein <b>Bearer Token</b> chuno → token paste karo.</span></li>
+    <li><span>Send dabao. Postman khud header bana dega: <code>Authorization: Bearer eyJhbGci…</code></span></li>
+  </ol>
+</section>
+
+<hr class="rule">
+
+<section class="wrap sec" aria-labelledby="misTitle">
+  <h2 id="misTitle">Common galtiyan</h2>
+  <p class="sec-lede">Har galti ke saath asli error message — <a href="2-errors.html" class="errlink">Error padhna</a> wala page yaad hai na?</p>
+  <ol class="mistakes" id="mistakes"></ol>
+</section>
+
+<hr class="rule">
+
+<section class="wrap sec" aria-labelledby="quizTitle">
+  <h2 id="quizTitle">Khud ko test karo</h2>
+  <div class="quiz" id="quiz"></div>
+  <div style="display:flex;gap:12px;align-items:center;margin-top:16px;flex-wrap:wrap"><div class="score" id="score"></div><button class="btn small" id="qReset" type="button">Quiz dobara karo</button></div>
+</section>
+
+<footer class="wrap">
+  <p>Is part ke baad tumhare paas ek asli backend hai: register, login, aur protected routes. Agla kadam — roles (admin/user), password reset, ya frontend se token bhejna.</p>
+<p class="credit" style="margin-top:12px">Banaya: <b style="color:var(--ink)">Dipanshu Rajput</b> · Node.js backend seekhne ki series (Hinglish)</p>
+</footer>
+
+<!-- ============ Project code ============ -->
+<script type="text/plain" id="f-env">PORT=5000
+DATABASE_URL=mongodb://localhost:27017/mydatabase
+NODE_ENV=development
+JWT_SECRET=koi_lamba_random_secret_yahan</script>
+<script type="text/plain" id="f-server">// server.js
+require('dotenv').config();
+const app = require('./src/app.js');
+const connectDB = require('./src/config/db.js');
+
+const PORT = process.env.PORT || 5000;
+
+const startServer = async () => {
+  await connectDB();
+
+  app.listen(PORT, () => {
+    console.log(`🚀 Server running in ${process.env.NODE_ENV} mode on port ${PORT}`);
+  });
+};
+
+startServer();</script>
+<script type="text/plain" id="f-app">// src/app.js
+const express = require('express');
+const cors = require('cors');
+const morgan = require('morgan');
+const { notFound, errorHandler } = require('./middlewares/errorMiddleware');
+
+const app = express();
+
+app.use(cors());
+app.use(express.json());
+app.use(morgan('dev'));
+
+// Routes
+app.get('/health', (req, res) => res.status(200).json({ status: 'OK' }));
+app.use('/api/auth', require('./routes/authRoutes'));
+app.use('/api/users', require('./routes/userRoutes'));
+
+// Error Middlewares must go LAST!
+app.use(notFound);
+app.use(errorHandler);
+
+module.exports = app;</script>
+<script type="text/plain" id="f-db">// src/config/db.js
+const mongoose = require('mongoose');
+
+const connectDB = async () => {
+  try {
+    const conn = await mongoose.connect(process.env.DATABASE_URL);
+    console.log(`🍃 MongoDB Connected: ${conn.connection.host}`);
+  } catch (error) {
+    console.error(`❌ Database connection failed: ${error.message}`);
+    process.exit(1);
+  }
+};
+
+module.exports = connectDB;</script>
+<script type="text/plain" id="f-err">// src/middlewares/errorMiddleware.js
+
+// 1. Handles endpoints that don't exist
+const notFound = (req, res, next) => {
+  const error = new Error(`Not Found - ${req.originalUrl}`);
+  res.status(404);
+  next(error);
+};
+
+// 2. Catches any error thrown in your controllers
+const errorHandler = (err, req, res, next) => {
+  const statusCode = res.statusCode === 200 ? 500 : res.statusCode;
+
+  res.status(statusCode).json({
+    message: err.message,
+    stack: process.env.NODE_ENV === 'production' ? null : err.stack,
+  });
+};
+
+module.exports = { notFound, errorHandler };</script>
+<script type="text/plain" id="f-auth-mw">// src/middlewares/authMiddleware.js
+const asyncHandler = require('express-async-handler');
+const jwt = require('jsonwebtoken');
+const User = require('../models/userModel');
+
+const protect = asyncHandler(async (req, res, next) => {
+  const authHeader = req.headers.authorization;
+
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    res.status(401);
+    throw new Error('Not authorized, no token');
+  }
+
+  const token = authHeader.split(' ')[1];
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    req.user = await User.findById(decoded.id);
+  } catch (error) {
+    res.status(401);
+    throw new Error('Not authorized, token failed');
+  }
+
+  if (!req.user) {
+    res.status(401);
+    throw new Error('Not authorized, user not found');
+  }
+
+  next();
+});
+
+module.exports = { protect };</script>
+<script type="text/plain" id="f-auth-routes">// src/routes/authRoutes.js
+const express = require('express');
+const router = express.Router();
+const { register, login, getMe } = require('../controllers/authController');
+const { protect } = require('../middlewares/authMiddleware');
+
+router.post('/register', register);
+router.post('/login', login);
+router.get('/me', protect, getMe);
+
+module.exports = router;</script>
+<script type="text/plain" id="f-user-routes">// src/routes/userRoutes.js
+const express = require('express');
+const router = express.Router();
+const { getUsers } = require('../controllers/userController');
+const { protect } = require('../middlewares/authMiddleware');
+
+router.get('/', protect, getUsers);
+
+module.exports = router;</script>
+<script type="text/plain" id="f-auth-ctrl">// src/controllers/authController.js
+const asyncHandler = require('express-async-handler');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const User = require('../models/userModel');
+
+// Token banane ka helper
+const generateToken = (id) => {
+  return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: '7d' });
+};
+
+// POST /api/auth/register
+const register = asyncHandler(async (req, res) => {
+  const { name, email, password } = req.body;
+
+  if (!name || !email || !password) {
+    res.status(400);
+    throw new Error('Please provide name, email and password');
+  }
+
+  if (password.length < 6) {
+    res.status(400);
+    throw new Error('Password must be at least 6 characters');
+  }
+
+  const userExists = await User.findOne({ email });
+  if (userExists) {
+    res.status(400);
+    throw new Error('User already exists');
+  }
+
+  const salt = await bcrypt.genSalt(10);
+  const hashedPassword = await bcrypt.hash(password, salt);
+
+  const user = await User.create({ name, email, password: hashedPassword });
+
+  res.status(201).json({
+    _id: user._id,
+    name: user.name,
+    email: user.email,
+    token: generateToken(user._id),
+  });
+});
+
+// POST /api/auth/login
+const login = asyncHandler(async (req, res) => {
+  const { email, password } = req.body;
+
+  if (!email || !password) {
+    res.status(400);
+    throw new Error('Please provide email and password');
+  }
+
+  const user = await User.findOne({ email }).select('+password');
+
+  if (user && (await bcrypt.compare(password, user.password))) {
+    res.status(200).json({
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+      token: generateToken(user._id),
+    });
+  } else {
+    res.status(401);
+    throw new Error('Invalid email or password');
+  }
+});
+
+// GET /api/auth/me  (protected)
+const getMe = asyncHandler(async (req, res) => {
+  res.status(200).json(req.user);
+});
+
+module.exports = { register, login, getMe };</script>
+<script type="text/plain" id="f-user-ctrl">// src/controllers/userController.js
+const asyncHandler = require('express-async-handler');
+const User = require('../models/userModel');
+
+// GET /api/users  (protected)
+const getUsers = asyncHandler(async (req, res) => {
+  const users = await User.find();
+  res.status(200).json(users);
+});
+
+module.exports = { getUsers };</script>
+<script type="text/plain" id="f-model">// src/models/userModel.js
+const mongoose = require('mongoose');
+
+const userSchema = new mongoose.Schema({
+  name: {
+    type: String,
+    required: [true, 'Please add a name']
+  },
+  email: {
+    type: String,
+    required: [true, 'Please add an email'],
+    unique: true
+  },
+  password: {
+    type: String,
+    required: [true, 'Please add a password'],
+    select: false
+  }
+}, {
+  timestamps: true
+});
+
+module.exports = mongoose.model('User', userSchema);</script>
+
+<script>
+(function(){
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const R = (a,b) => { const o=[]; for(let i=a;i<=b;i++) o.push(i); return o; };
+const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const FILES = {
+  ".env": {id:"f-env", lang:"env"},
+  "server.js": {id:"f-server", lang:"js"},
+  "src/app.js": {id:"f-app", lang:"js"},
+  "src/config/db.js": {id:"f-db", lang:"js"},
+  "src/middlewares/errorMiddleware.js": {id:"f-err", lang:"js"},
+  "src/middlewares/authMiddleware.js": {id:"f-auth-mw", lang:"js"},
+  "src/routes/authRoutes.js": {id:"f-auth-routes", lang:"js"},
+  "src/routes/userRoutes.js": {id:"f-user-routes", lang:"js"},
+  "src/controllers/authController.js": {id:"f-auth-ctrl", lang:"js"},
+  "src/controllers/userController.js": {id:"f-user-ctrl", lang:"js"},
+  "src/models/userModel.js": {id:"f-model", lang:"js"}
+};
+Object.keys(FILES).forEach(k => { FILES[k].lines = document.getElementById(FILES[k].id).textContent.split("\n"); });
+
+const TREE = [
+  {name:"my-node-app/", d:0},
+  {key:".env", name:".env", d:1},
+  {key:"server.js", name:"server.js", d:1},
+  {name:"src/", d:1},
+  {key:"src/app.js", name:"app.js", d:2},
+  {name:"config/", d:2},
+  {key:"src/config/db.js", name:"db.js", d:3},
+  {name:"middlewares/", d:2},
+  {key:"src/middlewares/errorMiddleware.js", name:"errorMiddleware.js", d:3},
+  {key:"src/middlewares/authMiddleware.js", name:"authMiddleware.js", d:3, isNew:true},
+  {name:"routes/", d:2},
+  {key:"src/routes/authRoutes.js", name:"authRoutes.js", d:3, isNew:true},
+  {key:"src/routes/userRoutes.js", name:"userRoutes.js", d:3},
+  {name:"controllers/", d:2},
+  {key:"src/controllers/authController.js", name:"authController.js", d:3, isNew:true},
+  {key:"src/controllers/userController.js", name:"userController.js", d:3},
+  {name:"models/", d:2},
+  {key:"src/models/userModel.js", name:"userModel.js", d:3}
+];
+const EXT = [
+  {key:"term", name:"⌨️ Terminal"},
+  {key:"client", name:"📮 Postman / Client"},
+  {key:"mongo", name:"🍃 MongoDB"},
+  {key:"lib", name:"📦 Packages ke andar"}
+];
+const TAGS = {
+  start:["Shuruaat","#86A8FF"], req:["require — file load","#B596F5"], def:["Sirf define hua","#A3ABBD"],
+  call:["Function call","#86A8FF"], reg:["List mein register","#3CC2AC"], mw:["Middleware","#E5B64A"],
+  skip:["Skip","#A3ABBD"], match:["Match","#46B87A"], db:["Database","#3CC2AC"], res:["Response gaya","#46B87A"],
+  err:["Error","#F06A5E"], log:["Terminal log","#86A8FF"], cfg:["Config","#B596F5"], done:["Poora hua","#46B87A"],
+  inreq:["Request aayi","#86A8FF"], check:["Check","#E5B64A"], exp:["Export","#B596F5"], sec:["Security","#F06A5E"]
+};
+
+const TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY2ZjNkMGUyYTdjOWIxZjRlOGEyYzMxMCIsImlhdCI6MTc5MTM2OTAwMCwiZXhwIjoxNzkxOTczODAwfQ.tO3PLSkYEebQtZEWy0mqYbm-_6amrCO4F73frlPLW70";
+const FAKE = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY2ZjJjMWE5ZTRiMGExYjJjM2Q0ZTVmNiIsImlhdCI6MTc5MTM2OTAwMCwiZXhwIjoxNzkxOTczODAwfQ.tO3PLSkYEebQtZEWy0mqYbm-_6amrCO4F73frlPLW70";
+const HASH = "$2a$10$nRwEHKsFZCJ1zGcJ0FNaFwEaDPjzQNlVLWtKGFY90m54skdVdIk9p";
+const AH = "// express-async-handler andar se lagbhag itna hi hai:\nconst asyncHandler = (fn) => (req, res, next) =>\n  Promise.resolve(fn(req, res, next)).catch(next);";
+const BOOT = ["[nodemon] starting `node server.js`","🍃 MongoDB Connected: localhost","🚀 Server running in development mode on port 5000"];
+const AR = ["Express","router  (/api/auth)"];
+const UR = ["Express","router  (/api/users)"];
+const err401 = (msg, at) => '{\n  "message": "'+msg+'",\n  "stack": "Error: '+msg+'\\n    at '+at+'\\n    …"\n}';
+
+const SCN = [
+/* ===== Startup ===== */
+{ id:"boot", emoji:"🚀", name:"Startup — naya kya", sub:"asyncHandler ka raaz yahin hai",
+  intro:"Server start wahi purane order mein hota hai. Yahan sirf naye hisse dikhayenge: nayi files kab load hoti hain, aur asyncHandler startup pe hi kyun chal jaata hai.",
+  pre:[], respEmpty:"Server start ho raha hai — abhi koi request nahi.",
+  steps:[
+  {x:{g:"term",icon:"⌨️",title:"Terminal",body:"$ npm install bcryptjs jsonwebtoken express-async-handler\n$ npm run dev"}, k:"start", t:"Teen naye packages, phir npm run dev",
+   d:"Pehle teen packages install hue (<code>node_modules</code> mein aa gaye). Phir wahi purana <code>npm run dev</code> → nodemon → server.js.", s:["nodemon","node server.js"], o:"$ npm run dev\n[nodemon] starting `node server.js`"},
+  {f:".env", l:[4], k:"cfg", t:"JWT_SECRET — token ki secret chaabi",
+   d:"Isi chaabi se har token pe <b>mohar (signature)</b> lagegi. Lamba aur random rakho. Ye leak hua to koi bhi kisi ka bhi nakli token bana lega — isliye <code>.env</code> mein, GitHub pe kabhi nahi.", s:["node server.js","dotenv.config()"]},
+  {f:"src/app.js", l:[15], k:"req", t:"Naya route group: /api/auth",
+   d:"app.js load hote waqt line 15 pe <code>authRoutes</code> require hua. Purana flow yaad hai — route files <b>startup pe hi</b> load hoti hain.", s:["node server.js","require(app.js)","require(authRoutes.js)"]},
+  {f:"src/routes/authRoutes.js", l:[4], k:"req", t:"authRoutes ne authController mangwaya", d:"Node ab authController.js mein jump karega.",
+   s:["node server.js","require(app.js)","require(authRoutes.js)","require(authController.js)"]},
+  {f:"src/controllers/authController.js", l:[2,3,4,5], k:"req", t:"Teen naye packages + User model load",
+   d:"<code>express-async-handler</code>, <code>bcryptjs</code>, <code>jsonwebtoken</code> — teeno node_modules se. <code>User</code> model bhi (jo andar se mongoose laayega)."},
+  {f:"src/controllers/authController.js", l:[8,9,10], k:"def", t:"generateToken define hua", d:"Ek chhota helper function — token banane ka kaam ek jagah. Abhi sirf bana, chala nahi."},
+  {f:"src/controllers/authController.js", l:[13], k:"call", t:"Dhyaan do: asyncHandler( ) — brackets hain!",
+   d:"Part 1 mein seekha tha: <b>bina bracket = function diya, bracket ke saath = abhi call kiya</b>.<br><br>Yahan <code>asyncHandler(…)</code> ke saath brackets hain. Matlab <b>asyncHandler abhi, startup pe hi CALL ho raha hai</b> — tumhara async function use diya gaya, aur woh badle mein ek <b>naya function</b> lautata hai. <code>register</code> mein wahi naya function jaata hai, tumhara wala nahi."},
+  {x:{g:"lib",icon:"📦",title:"express-async-handler ka andar ka code",body:AH}, k:"def", t:"Bas itna sa hai asyncHandler",
+   d:"Ye ek function lautata hai jo request aane pe: <b>(1)</b> tumhara function chalata hai, <b>(2)</b> jo Promise mile uspe <code>.catch(next)</code> lagata hai.<br><br>Matlab tumhare function mein kahin bhi error <code>throw</code> hua → Promise reject → <code>next(error)</code> → errorHandler. Wahi kaam jo tum har controller mein try/catch se karte the — ab ek jagah."},
+  {f:"src/controllers/authController.js", l:[46,70,74], k:"exp", t:"login aur getMe bhi wrap hue, sab export",
+   d:"Teeno ke teeno asyncHandler ke wrapper hain. Line 74 pe export → wapas authRoutes.", s:["node server.js","require(app.js)","require(authRoutes.js)"]},
+  {f:"src/routes/authRoutes.js", l:[5], k:"req", t:"authMiddleware require hua", d:"Ab <code>protect</code> wali file load hogi.",
+   s:["node server.js","require(app.js)","require(authRoutes.js)","require(authMiddleware.js)"]},
+  {f:"src/middlewares/authMiddleware.js", l:[6,32], k:"def", t:"protect = asyncHandler(…) — ek naya middleware",
+   d:"<code>protect</code> bhi ek middleware hai — <code>(req, res, next)</code>. Kaam: token check karna. Ye bhi asyncHandler mein lipta hai, to iske andar <code>throw</code> karna safe hai. User model cache se mila, dobara load nahi hua."},
+  {f:"src/routes/authRoutes.js", l:[7,8,9,11], k:"reg", t:"router.get('/me', protect, getMe) — do functions!",
+   d:"Ek route pe <b>do functions</b> ek line mein. Express inhe usi order mein chalayega: pehle <code>protect</code>, aur woh <code>next()</code> bole tabhi <code>getMe</code>. Bilkul app.use wali list jaisa, bas ek route ke andar.", s:["node server.js","require(app.js)","require(authRoutes.js)"]},
+  {f:"src/routes/userRoutes.js", l:[4,5,7], k:"reg", t:"getUsers ke aage bhi protect laga",
+   d:"Ab users ki list sirf logged-in log dekh payenge. <code>authMiddleware</code> pehle hi load ho chuki thi, to cache se mili. Purana <code>createUser</code> hata diya — naya user ab <b>register</b> se banega.", s:["node server.js","require(app.js)","require(userRoutes.js)"]},
+  {f:"src/controllers/userController.js", l:[6,7,8,9], k:"def", t:"try/catch gayab!",
+   d:"Part 1 mein getUsers 8 lines ka tha, try/catch ke saath. Ab sirf 4 lines. Error aaya to asyncHandler khud <code>next(error)</code> kar dega."},
+  {f:"src/models/userModel.js", l:[14,15,16,17,18], k:"sec", t:"password field — select: false",
+   d:"<code>select: false</code> bahut zaroori hai: by default jab bhi user DB se aayega, <b>password field nahi aayega</b>. Isse <code>GET /api/users</code> mein galti se password (hash) leak nahi hoga. Jahan chahiye (login), wahan khaas taur pe maangenge."},
+  {x:{g:"term",icon:"✅",title:"Server ready",body:"Baaki sab Part 1 jaisa:\napp.js → errorMiddleware → module.exports\nserver.js → db.js → connectDB() → app.listen()",cls:"ok"}, k:"done", t:"Taiyaari poori",
+   d:"Yaad rakho: <b>asyncHandler startup pe chalta hai</b> aur wrapper banata hai. Request aane pe wrapper chalta hai, jo tumhare function ko chalata hai. Ab <b>Register</b> tab kholo.", s:["server listening on :5000"], o:BOOT.slice(1).join("\n")}
+  ]},
+
+/* ===== Register ===== */
+{ id:"reg", emoji:"📝", name:"Register", sub:"Naya user + hash + token",
+  intro:"Aman pehli baar account bana raha hai. Dekho password kaise hash hota hai aur token kaise banta hai.",
+  pre:BOOT, respEmpty:"Abhi tak client ko kuch nahi gaya.",
+  steps:[
+  {x:{g:"client",icon:"📮",title:"Postman",body:'POST http://localhost:5000/api/auth/register\nContent-Type: application/json\n\n{\n  "name": "Aman",\n  "email": "aman@gmail.com",\n  "password": "aman123"\n}'}, k:"inreq", t:"Aman register kar raha hai",
+   d:"Body mein teen cheezein: name, email, aur <b>asli password</b>. (Asli app mein ye HTTPS pe jaata hai, taaki raste mein koi padh na sake.)", s:["client → localhost:5000"]},
+  {f:"src/app.js", l:[9,10,11], k:"mw", t:"cors → express.json → morgan", d:"Wahi teen stations. <code>req.body</code> mein ab name, email aur password hai.", s:["Express","cors → json → morgan"]},
+  {f:"src/app.js", l:[14,15], k:"match", t:"/health skip → /api/auth match", d:"Request authRoutes ke router ko gayi. Router ko bacha hua path <code>/register</code> dikhta hai.", s:AR},
+  {f:"src/routes/authRoutes.js", l:[7], k:"match", t:"router.post('/register') → register call",
+   d:"Express ne <code>register(req, res, next)</code> call kiya. Par yaad hai? <code>register</code> asal mein asyncHandler ka <b>wrapper</b> hai.", s:["Express","router","register (wrapper)"]},
+  {x:{g:"lib",icon:"📦",title:"Wrapper chala",body:AH}, k:"call", t:"Wrapper ne tumhara function chalaya",
+   d:"<code>fn(req, res, next)</code> = tumhara async function. Jo Promise mila, uspe <code>.catch(next)</code> laga ke rakh diya — error aaya to pakad lenge.", s:["Express","router","asyncHandler wrapper","tumhara async fn"]},
+  {f:"src/controllers/authController.js", l:[14], k:"call", t:"name, email, password nikale", d:"Wahi destructuring jo tumne test mein likhi thi."},
+  {f:"src/controllers/authController.js", l:[16,21], k:"check", t:"Dono checks pass",
+   d:"Teeno fields hain ✓. <code>'aman123'.length</code> = 7, jo 6 se kam nahi ✓. Dono <code>if</code> skip.<br><br>Password ki length yahan controller mein check hoti hai, schema mein nahi — kyunki schema tak hash pahunchega, jo hamesha 60 akshar ka hota hai."},
+  {f:"src/controllers/authController.js", l:[26], k:"db", t:"Pehle check: ye email pehle se hai?",
+   d:"Khud check kar rahe hain taaki saaf <b>400 'User already exists'</b> mile — MongoDB ka E11000 wala 500 nahi.", s:["Express","router","asyncHandler wrapper","register fn","User.findOne()"]},
+  {x:{g:"mongo",icon:"🍃",title:"MongoDB",body:"db.users.findOne({ email: 'aman@gmail.com' })\n→ null  (koi nahi mila)",cls:"ok"}, k:"db", t:"Koi nahi mila → null", d:"Email naya hai."},
+  {f:"src/controllers/authController.js", l:[27], k:"skip", t:"userExists null → if skip", d:"<code>null</code> falsy hai, andar nahi gaye.", s:["Express","router","asyncHandler wrapper","register fn"]},
+  {f:"src/controllers/authController.js", l:[32], k:"call", t:"bcrypt.genSalt(10) — salt bana",
+   d:"<b>Salt</b> = ek random string jo password ke saath mila di jaati hai. Isse do logon ka same password ho tab bhi hash alag banta hai.<br><br><code>10</code> = rounds, yaani kitni mehnat. Zyada = zyada safe par slow. 10 achha default hai."},
+  {f:"src/controllers/authController.js", l:[33], k:"call", t:"bcrypt.hash(password, salt)", d:"<code>aman123</code> + salt → bcrypt ki machine mein gaya.", s:["Express","router","asyncHandler wrapper","register fn","bcrypt.hash()"]},
+  {x:{g:"lib",icon:"🔐",title:"bcrypt ne hash banaya",body:"aman123\n   ↓  bcrypt.hash\n"+HASH+"\n\n$2a$       → bcrypt ka version\n10$        → rounds\nnRwEHKsF…  → agle 22 akshar = salt\nbaaki      → asli hash"}, k:"sec", t:"aman123 → 60 akshar ka hash",
+   d:"Ye <b>one-way</b> hai: hash se password wapas nikaalna practically namumkin hai. Salt hash ke andar hi chhupa hai — login pe yahi kaam aayega."},
+  {f:"src/controllers/authController.js", l:[35], k:"db", t:"User.create — hash ke saath", d:"<code>password: hashedPassword</code> — asli password nahi, hash save ho raha hai.", s:["Express","router","asyncHandler wrapper","register fn","User.create()"]},
+  {x:{g:"mongo",icon:"🍃",title:"MongoDB mein save hua",body:'{\n  _id: "66f3d0e2a7c9b1f4e8a2c310",\n  name: "Aman",\n  email: "aman@gmail.com",\n  password: "'+HASH+'",\n  createdAt: …, updatedAt: …\n}',cls:"ok"}, k:"db", t:"Database mein asli password kahin nahi",
+   d:"Kal ko database leak bhi ho jaaye, to bhi kisi ko <code>aman123</code> nahi milega."},
+  {f:"src/controllers/authController.js", l:[41], k:"call", t:"generateToken(user._id)", d:"Response banate waqt token chahiye — helper call hua.", s:["Express","router","asyncHandler wrapper","register fn","generateToken()"]},
+  {f:"src/controllers/authController.js", l:[9], k:"call", t:"jwt.sign({ id }, JWT_SECRET, { expiresIn: '7d' })",
+   d:"Token mein sirf user ki <b>id</b> daali. <code>JWT_SECRET</code> se mohar lagi. 7 din baad token khud expire ho jaayega.", s:["Express","router","asyncHandler wrapper","register fn","generateToken()","jwt.sign()"]},
+  {x:{g:"lib",icon:"🎟️",title:"Token ban gaya",body:TOKEN+"\n\nheader . payload . signature\n(payload = { id, iat, exp })"}, k:"sec", t:"Teen hisse, dot se jude",
+   d:"Neeche <b>JWT token ke teen hisse</b> wale section mein har hissa detail mein hai."},
+  {f:"src/controllers/authController.js", l:R(37,42), k:"res", t:"201 + token bheja",
+   d:"Response mein <code>_id</code>, <code>name</code>, <code>email</code> aur <code>token</code> — <b>password nahi</b>. Fields khud chun ke bheji hain.",
+   s:["Express","router","asyncHandler wrapper","register fn"], r:{c:201,t:"Created",b:'{\n  "_id": "66f3d0e2a7c9b1f4e8a2c310",\n  "name": "Aman",\n  "email": "aman@gmail.com",\n  "token": "'+TOKEN+'"\n}'}},
+  {x:{g:"term",icon:"📝",title:"morgan",body:"Response finish → log"}, k:"log", t:"morgan ne log kiya", d:"bcrypt jaan-boojh ke slow hai (hackers ke liye guess karna mehnga ho), isliye time thoda zyada.", o:"POST /api/auth/register 201 98.417 ms - 271"},
+  {x:{g:"client",icon:"🎉",title:"Account ban gaya",body:"Client → json → /api/auth → router.post('/register')\n→ asyncHandler wrapper → register\n→ checks → findOne (null) → genSalt → hash\n→ User.create → jwt.sign → 201 + token",cls:"ok"}, k:"done", t:"Client token sambhal ke rakhega",
+   d:"Frontend ye token save karega aur har protected request ke saath bhejega. Same email se dobara register karo to line 27–29 se <b>400 User already exists</b> milega.", s:["(request khatam)"]}
+  ]},
+
+/* ===== Login OK ===== */
+{ id:"login", emoji:"🔑", name:"Login (sahi)", sub:"bcrypt.compare → token",
+  intro:"Aman wapas aaya aur login kar raha hai. Dekho bcrypt password ko 'decrypt' kiye bina kaise check karta hai.",
+  pre:BOOT, respEmpty:"Abhi tak client ko kuch nahi gaya.",
+  steps:[
+  {x:{g:"client",icon:"📮",title:"Postman",body:'POST http://localhost:5000/api/auth/login\n\n{\n  "email": "aman@gmail.com",\n  "password": "aman123"\n}'}, k:"inreq", t:"Login request aayi", d:"Email aur asli password.", s:["client → localhost:5000"]},
+  {f:"src/app.js", l:[9,10,11,15], k:"mw", t:"json → morgan → /api/auth", d:"Wahi raasta.", s:AR},
+  {f:"src/routes/authRoutes.js", l:[8], k:"match", t:"router.post('/login') → login wrapper", d:"asyncHandler ka wrapper chala, usne tumhara function chalaya.", s:["Express","router","asyncHandler wrapper","login fn"]},
+  {f:"src/controllers/authController.js", l:[47,49], k:"check", t:"email, password nikale aur check kiye", d:"Dono hain, <code>if</code> skip."},
+  {f:"src/controllers/authController.js", l:[54], k:"db", t:"findOne(…).select('+password')",
+   d:"Schema mein <code>select: false</code> hai, to password normally nahi aata. Par compare ke liye hash chahiye — isliye <code>'+password'</code> se <b>khaas taur pe</b> maanga.<br><br>Ye bhool gaye to <code>user.password</code> undefined hoga aur bcrypt error dega.", s:["Express","router","asyncHandler wrapper","login fn","User.findOne()"]},
+  {x:{g:"mongo",icon:"🍃",title:"MongoDB",body:'User mila:\n{ _id: "66f3d0e2…", name: "Aman",\n  password: "'+HASH+'" }',cls:"ok"}, k:"db", t:"User mila, hash ke saath", d:"Ab <code>user.password</code> mein woh 60 akshar ka hash hai."},
+  {f:"src/controllers/authController.js", l:[56], k:"call", t:"bcrypt.compare(password, user.password)", d:"<code>'aman123'</code> aur DB wala hash bcrypt ko diye.", s:["Express","router","asyncHandler wrapper","login fn","bcrypt.compare()"]},
+  {x:{g:"lib",icon:"🔐",title:"bcrypt.compare andar se",body:"1. Hash se salt nikala:  nRwEHKsFZCJ1zGcJ0FNaFw\n2. 'aman123' + wahi salt → dobara hash\n3. Naya hash === DB wala hash ?\n   → ✓ same  →  true",cls:"ok"}, k:"sec", t:"Decrypt nahi — dobara hash karke milaya",
+   d:"Password kabhi wapas nahi nikala gaya. Same input + same salt = same hash. Bas yahi trick hai."},
+  {f:"src/controllers/authController.js", l:[56], k:"match", t:"user hai ✓ aur compare true ✓ → if andar",
+   d:"<code>&&</code> = dono sach hone chahiye. User mila aur password match — andar gaye.", s:["Express","router","asyncHandler wrapper","login fn"]},
+  {f:"src/controllers/authController.js", l:R(57,62), k:"res", t:"200 + naya token",
+   d:"Har login pe <b>naya token</b> banta hai (iat naya time hoga). Password response mein nahi.",
+   r:{c:200,t:"OK",b:'{\n  "_id": "66f3d0e2a7c9b1f4e8a2c310",\n  "name": "Aman",\n  "email": "aman@gmail.com",\n  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY2ZjNkMGUy…"\n}'}},
+  {x:{g:"term",icon:"📝",title:"morgan",body:"Response finish → log"}, k:"log", t:"morgan ne log kiya", d:"bcrypt.compare bhi jaan-boojh ke slow hai.", o:"POST /api/auth/login 200 87.205 ms - 271"},
+  {x:{g:"client",icon:"🎉",title:"Login ho gaya",body:"Client → /api/auth/login → login\n→ findOne + select('+password')\n→ bcrypt.compare (dobara hash) ✓\n→ jwt.sign → 200 + token",cls:"ok"}, k:"done", t:"Ab galat password try karo", d:"Agla tab: <b>Login (galat)</b> — dekho throw aur asyncHandler kaise saath kaam karte hain.", s:["(request khatam)"]}
+  ]},
+
+/* ===== Login wrong ===== */
+{ id:"bad", emoji:"❌", name:"Login (galat password)", sub:"throw → asyncHandler → 401",
+  intro:"Is baar password galat hai. Controller mein try/catch nahi hai — dekho error phir bhi errorHandler tak kaise pahunchta hai.",
+  pre:BOOT, respEmpty:"Abhi tak client ko kuch nahi gaya.",
+  steps:[
+  {x:{g:"client",icon:"📮",title:"Postman",body:'POST http://localhost:5000/api/auth/login\n\n{\n  "email": "aman@gmail.com",\n  "password": "aman999"\n}'}, k:"inreq", t:"Galat password ke saath login", d:"<code>aman999</code> — sahi wala <code>aman123</code> tha.", s:["client → localhost:5000"]},
+  {f:"src/routes/authRoutes.js", l:[8], k:"match", t:"json → /api/auth → login wrapper", d:"Raasta same.", s:["Express","router","asyncHandler wrapper","login fn"]},
+  {f:"src/controllers/authController.js", l:[54], k:"db", t:"User mila (hash ke saath)", d:"Email sahi hai, to user mil gaya."},
+  {x:{g:"lib",icon:"🔐",title:"bcrypt.compare",body:"'aman999' + salt → naya hash\nNaya hash === DB wala hash ?\n→ ✗ alag  →  false",cls:"bad"}, k:"sec", t:"Hash match nahi → false", d:"Ek akshar bhi alag ho, to poora hash alag banta hai."},
+  {f:"src/controllers/authController.js", l:[63,64], k:"err", t:"else → res.status(401)",
+   d:"<code>401</code> = Unauthorized: \"tum kaun ho, ye sabit nahi hua.\" Sirf status set kiya, response abhi nahi gaya — bilkul notFound jaisa."},
+  {f:"src/controllers/authController.js", l:[65], k:"err", t:"throw new Error(…) — par try/catch kahan hai?",
+   d:"Controller mein <b>try/catch nahi hai</b>. Throw hote hi async function ruk gaya aur uska <b>Promise reject</b> ho gaya. Ab dekhte hain ise pakadta kaun hai…"},
+  {x:{g:"lib",icon:"📦",title:"asyncHandler ne pakda",body:AH+"\n\n// Promise reject hua → .catch(next)\n// → next(error)",cls:"bad"}, k:"err", t:".catch(next) → next(error)",
+   d:"Yahi asyncHandler ka <b>poora kaam</b> hai. Promise reject hua, to <code>.catch(next)</code> ne error ko <code>next(error)</code> mein bhej diya — laal jhandi!", s:["Express","asyncHandler wrapper","next(error)"]},
+  {f:"src/app.js", l:[19,20], k:"skip", t:"notFound skip → errorHandler", d:"Error ke saath aaye, to 3-parameter wala notFound skip, 4-parameter wala errorHandler chala.", s:["Express","errorHandler(err, req, res, next)"]},
+  {f:"src/middlewares/errorMiddleware.js", l:[12], k:"check", t:"statusCode = 401",
+   d:"<code>res.statusCode</code> 401 hai (line 64 ne set kiya) — 200 nahi, to 401 hi rahega. Isiliye <code>throw</code> se <b>pehle</b> <code>res.status()</code> likhna zaroori hai, warna 500 jaata."},
+  {f:"src/middlewares/errorMiddleware.js", l:R(14,17), k:"res", t:"401 ka JSON gaya",
+   d:"Wahi purana error format — errorHandler ko pata bhi nahi ki error asyncHandler se aaya.",
+   r:{c:401,t:"Unauthorized",b:err401("Invalid email or password","/home/aman/my-node-app/src/controllers/authController.js:65:11")}},
+  {x:{g:"term",icon:"📝",title:"morgan",body:"Response finish → log"}, k:"log", t:"morgan ne log kiya", d:"", o:"POST /api/auth/login 401 84.930 ms - 412"},
+  {x:{g:"client",icon:"🛡️",title:"Ek security baat",body:"Email galat ho → 'Invalid email or password'\nPassword galat ho → 'Invalid email or password'\n\nDono ka message SAME"}, k:"done", t:"Message jaan-boojh ke same rakha",
+   d:"Agar bolte \"email nahi mila\" aur \"password galat\" alag-alag, to hacker emails try karke pata laga leta ki kaun registered hai. Same message = koi clue nahi.", s:["(request khatam)"]}
+  ]},
+
+/* ===== Protected OK ===== */
+{ id:"prot", emoji:"🛡️", name:"Protected route", sub:"Token ke saath GET /api/users",
+  intro:"Aman login ke baad mila token bhej ke users ki list maang raha hai. Ek route pe do functions — pehle protect, phir getUsers.",
+  pre:BOOT, respEmpty:"Abhi tak client ko kuch nahi gaya.",
+  steps:[
+  {x:{g:"client",icon:"📮",title:"Postman",body:"GET http://localhost:5000/api/users\nAuthorization: Bearer "+TOKEN}, k:"inreq", t:"Token ke saath request",
+   d:"Token <b>Authorization</b> header mein, aage <code>Bearer </code> (space ke saath) laga ke. Postman mein: Authorization tab → Bearer Token.", s:["client → localhost:5000"]},
+  {f:"src/app.js", l:[9,10,11,15,16], k:"match", t:"/api/auth skip → /api/users match", d:"URL <code>/api/users</code> hai, to authRoutes skip, userRoutes ke router ko mila.", s:UR},
+  {f:"src/routes/userRoutes.js", l:[7], k:"match", t:"router.get('/', protect, getUsers)",
+   d:"Match! Is route pe do functions hain. Express <b>pehle protect</b> chalayega. getUsers tabhi chalega jab protect <code>next()</code> bole.", s:["Express","router","protect (wrapper)"]},
+  {f:"src/middlewares/authMiddleware.js", l:[7], k:"call", t:"Header padha",
+   d:"<code>req.headers.authorization</code> = <code>\"Bearer eyJhbGci…\"</code>. Header ke naam Express chhote akshar (lowercase) mein deta hai.", s:["Express","router","protect wrapper","protect fn"]},
+  {f:"src/middlewares/authMiddleware.js", l:[9], k:"check", t:"Header hai aur 'Bearer ' se shuru hota hai ✓", d:"Condition false, <code>if</code> skip."},
+  {f:"src/middlewares/authMiddleware.js", l:[14], k:"call", t:"split(' ')[1] — token alag kiya",
+   d:"<code>\"Bearer eyJ…\".split(' ')</code> → <code>['Bearer', 'eyJ…']</code>. Index <code>[1]</code> = sirf token."},
+  {f:"src/middlewares/authMiddleware.js", l:[17], k:"sec", t:"jwt.verify(token, JWT_SECRET)", d:"Asli check yahan hota hai.", s:["Express","router","protect wrapper","protect fn","jwt.verify()"]},
+  {x:{g:"lib",icon:"🔍",title:"jwt.verify andar se",body:"1. header + payload ko JWT_SECRET se dobara sign kiya\n2. Nayi mohar === token wali mohar ?  ✓\n3. exp (1791973800) abhi aage hai ?  ✓\n\n→ decoded = {\n    id: '66f3d0e2a7c9b1f4e8a2c310',\n    iat: 1791369000,\n    exp: 1791973800\n  }",cls:"ok"}, k:"sec", t:"Mohar sahi, expire nahi → decoded mila",
+   d:"Server ne token kahin save nahi kiya tha! Woh bas apni secret se mohar dobara bana ke milata hai. Isliye JWT ko \"stateless\" kehte hain."},
+  {f:"src/middlewares/authMiddleware.js", l:[18], k:"db", t:"req.user = await User.findById(decoded.id)",
+   d:"Token mein sirf id thi. Us id se poora user nikaala aur <code>req</code> pe chipka diya — ab aage ke har function ko <code>req.user</code> milega. <code>select: false</code> ki wajah se password nahi aaya.", s:["Express","router","protect wrapper","protect fn","User.findById()"]},
+  {f:"src/middlewares/authMiddleware.js", l:[24], k:"check", t:"req.user mila ✓", d:"Agar token sahi par user delete ho chuka hota, to yahan 401 aata.", s:["Express","router","protect wrapper","protect fn"]},
+  {f:"src/middlewares/authMiddleware.js", l:[29], k:"match", t:"next() — hari jhandi!",
+   d:"protect ka kaam khatam. <code>next()</code> → Express is route ka <b>agla function</b> chalata hai: <code>getUsers</code>.", s:["Express","router","getUsers (wrapper)"]},
+  {f:"src/controllers/userController.js", l:[7], k:"db", t:"User.find()", d:"Ab normal getUsers — bina try/catch ke.", s:["Express","router","asyncHandler wrapper","getUsers fn","User.find()"]},
+  {x:{g:"mongo",icon:"🍃",title:"MongoDB",body:"db.users.find({})\n→ saare users, password field ke BINA\n  (select: false)",cls:"ok"}, k:"db", t:"Users aaye — bina password ke", d:"Schema ka <code>select: false</code> yahan kaam aaya."},
+  {f:"src/controllers/userController.js", l:[8], k:"res", t:"200 + users list", d:"Response gaya, yatra khatam.",
+   s:["Express","router","asyncHandler wrapper","getUsers fn"], r:{c:200,t:"OK",b:'[\n  {\n    "_id": "66f2c1a9e4b0a1b2c3d4e5f6",\n    "name": "Rahul",\n    "email": "rahul@gmail.com",\n    "createdAt": "2026-09-28T10:15:00.000Z",\n    "updatedAt": "2026-09-28T10:15:00.000Z",\n    "__v": 0\n  },\n  {\n    "_id": "66f3d0e2a7c9b1f4e8a2c310",\n    "name": "Aman",\n    "email": "aman@gmail.com",\n    "createdAt": "2026-10-07T10:28:41.102Z",\n    "updatedAt": "2026-10-07T10:28:41.102Z",\n    "__v": 0\n  }\n]'}},
+  {x:{g:"term",icon:"📝",title:"morgan",body:"Response finish → log"}, k:"log", t:"morgan ne log kiya", d:"", o:"GET /api/users 200 14.716 ms - 331"},
+  {x:{g:"client",icon:"🎉",title:"Poora raasta",body:"Client + token → /api/users\n→ protect: header → split → jwt.verify ✓\n→ findById → req.user → next()\n→ getUsers → User.find → 200",cls:"ok"}, k:"done", t:"Kisi bhi route ko protect karna ho to",
+   d:"Bas beech mein <code>protect</code> laga do: <code>router.get('/kuch', protect, handler)</code>. Handler ke andar <code>req.user</code> se pata chal jaayega ki kaun hai.", s:["(request khatam)"]}
+  ]},
+
+/* ===== No token ===== */
+{ id:"notok", emoji:"🚫", name:"Bina token", sub:"protect rok deta hai → 401",
+  intro:"Kisi ne bina login kiye users ki list maangi. Dekho getUsers tak pahunchne se pehle hi protect kaise rok deta hai.",
+  pre:BOOT, respEmpty:"Abhi tak client ko kuch nahi gaya.",
+  steps:[
+  {x:{g:"client",icon:"📮",title:"Postman",body:"GET http://localhost:5000/api/users\n\n(koi Authorization header nahi)"}, k:"inreq", t:"Bina token ke request", d:"", s:["client → localhost:5000"]},
+  {f:"src/routes/userRoutes.js", l:[7], k:"match", t:"/api/users → protect pehle", d:"Raasta wahi, pehla function protect.", s:["Express","router","protect wrapper","protect fn"]},
+  {f:"src/middlewares/authMiddleware.js", l:[7], k:"call", t:"authHeader = undefined", d:"Header bheja hi nahi, to undefined."},
+  {f:"src/middlewares/authMiddleware.js", l:[9], k:"check", t:"!authHeader → true → if andar", d:"<code>undefined</code> falsy hai, <code>!undefined</code> = true."},
+  {f:"src/middlewares/authMiddleware.js", l:[10,11], k:"err", t:"401 set → throw", d:"Status pehle, phir throw — wahi pattern."},
+  {x:{g:"lib",icon:"📦",title:"asyncHandler ne pakda",body:"Promise reject → .catch(next) → next(error)",cls:"bad"}, k:"err", t:"next(error) — getUsers kabhi nahi chala",
+   d:"protect ne <code>next()</code> bola hi nahi, to Express ne getUsers ko <b>kabhi call nahi kiya</b>. Database tak gaye hi nahi.", s:["Express","asyncHandler wrapper","next(error)"]},
+  {f:"src/middlewares/errorMiddleware.js", l:[12,14,15,16,17], k:"res", t:"errorHandler → 401 JSON", d:"statusCode 401 tha, wahi gaya.",
+   s:["Express","errorHandler(err, req, res, next)"], r:{c:401,t:"Unauthorized",b:err401("Not authorized, no token","/home/aman/my-node-app/src/middlewares/authMiddleware.js:11:11")}},
+  {x:{g:"term",icon:"📝",title:"morgan",body:"Response finish → log"}, k:"log", t:"morgan ne log kiya", d:"Bahut fast — DB tak gaye hi nahi.", o:"GET /api/users 401 1.284 ms - 418"},
+  {x:{g:"client",icon:"🛡️",title:"Darwaze pe hi roka",body:"Client → /api/users → protect\n→ header nahi → 401 → throw\n→ asyncHandler → errorHandler → 401\n\ngetUsers: kabhi nahi chala"}, k:"done", t:"Middleware = darwaze ka guard", d:"Yahi middleware ki taakat hai: controller ko pata bhi nahi chala ki koi aaya tha.", s:["(request khatam)"]}
+  ]},
+
+/* ===== Fake token ===== */
+{ id:"fake", emoji:"🕵️", name:"Nakli token", sub:"Chhed-chhaad → jwt.verify fail",
+  intro:"Kisi ne Aman ka token liya aur payload mein id badal ke Rahul ki kar di, taaki Rahul ban ke andar ghus sake. Dekho signature kaise pakadta hai.",
+  pre:BOOT, respEmpty:"Abhi tak client ko kuch nahi gaya.",
+  steps:[
+  {x:{g:"client",icon:"🕵️",title:"Nakli token",body:"Asli payload:  { id: '66f3d0e2…' }  (Aman)\nBadla hua:     { id: '66f2c1a9…' }  (Rahul)\n\nAuthorization: Bearer "+FAKE}, k:"inreq", t:"Payload badla, signature wahi purana",
+   d:"Payload encode hota hai, encrypt nahi — to badalna aasaan hai. Par signature dobara banane ke liye <code>JWT_SECRET</code> chahiye, jo sirf server ke paas hai.", s:["client → localhost:5000"]},
+  {f:"src/middlewares/authMiddleware.js", l:[7,9,14], k:"check", t:"Header theek, token nikla", d:"Format sahi hai, to pehla check pass.", s:["Express","router","protect wrapper","protect fn"]},
+  {f:"src/middlewares/authMiddleware.js", l:[16,17], k:"sec", t:"try { jwt.verify(…) }", d:"", s:["Express","router","protect wrapper","protect fn","jwt.verify()"]},
+  {x:{g:"lib",icon:"🔍",title:"jwt.verify",body:"header + (badla hua) payload → JWT_SECRET se nayi mohar\nNayi mohar === token wali mohar ?\n→ ✗ MATCH NAHI\n\nthrow JsonWebTokenError: invalid signature\n(expire token pe: TokenExpiredError: jwt expired)",cls:"bad"}, k:"err", t:"Mohar match nahi → error throw",
+   d:"Ek akshar badla aur poori mohar badal gayi. jwt.verify ne turant error throw kiya."},
+  {f:"src/middlewares/authMiddleware.js", l:[19], k:"err", t:"catch — par asyncHandler hai to ye try/catch kyun?",
+   d:"Achha sawaal! Bina is try/catch ke bhi asyncHandler error pakad leta. Par tab <b>status 500</b> jaata (statusCode 200 tha) aur message jwt ka technical <code>invalid signature</code> hota.<br><br>Yahan hum <b>apna saaf 401 aur message</b> dena chahte hain — isliye pakad ke naya error throw.", s:["Express","router","protect wrapper","protect fn"]},
+  {f:"src/middlewares/authMiddleware.js", l:[20,21], k:"err", t:"401 set → naya error throw", d:"Ye throw catch ke andar hai, to ab asyncHandler pakdega."},
+  {x:{g:"lib",icon:"📦",title:"asyncHandler",body:".catch(next) → next(error)",cls:"bad"}, k:"err", t:"next(error)", d:"Wahi raasta.", s:["Express","asyncHandler wrapper","next(error)"]},
+  {f:"src/middlewares/errorMiddleware.js", l:[12,14,15,16,17], k:"res", t:"errorHandler → 401", d:"",
+   s:["Express","errorHandler(err, req, res, next)"], r:{c:401,t:"Unauthorized",b:err401("Not authorized, token failed","/home/aman/my-node-app/src/middlewares/authMiddleware.js:21:11")}},
+  {x:{g:"term",icon:"📝",title:"morgan",body:"Response finish → log"}, k:"log", t:"morgan ne log kiya", d:"", o:"GET /api/users 401 2.051 ms - 431"},
+  {x:{g:"client",icon:"🛡️",title:"Chori pakdi gayi",body:"Token padh sakte ho  ✓\nToken badal sakte ho ✓\nBadla hua token chalega ✗  (signature)",cls:"ok"}, k:"done", t:"Signature ka asli kaam",
+   d:"Isliye <code>JWT_SECRET</code> sabse keemti cheez hai. Woh leak hua to koi bhi sahi mohar wala nakli token bana lega.", s:["(request khatam)"]}
+  ]}
+];
+/* ---------- Highlighter ---------- */
+const TOK = /(\/\/.*$|\/\*.*?\*\/)|(`(?:[^`\\]|\\.)*`|'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")|\b(const|let|async|await|require|return|if|try|catch|new|true|false|null|module|exports)\b|\b(\d+)\b/g;
+function hl(line, lang){
+  if(lang === "env"){
+    const i = line.indexOf("=");
+    if(i < 0) return esc(line);
+    return '<span class="t-key">'+esc(line.slice(0,i))+'</span>='+'<span class="t-s">'+esc(line.slice(i+1))+'</span>';
+  }
+  let out = "", last = 0, m;
+  TOK.lastIndex = 0;
+  while((m = TOK.exec(line))){
+    out += esc(line.slice(last, m.index));
+    const cls = m[1] ? "c" : m[2] ? "s" : m[3] ? "k" : "n";
+    out += '<span class="t-'+cls+'">'+esc(m[0])+'</span>';
+    last = TOK.lastIndex;
+  }
+  return out + esc(line.slice(last));
+}
+
+/* ---------- State ---------- */
+let si = 0, cur = 0, timer = null;
+
+function buildTabs(){
+  $("tabs").innerHTML = SCN.map((s,i) =>
+    '<button class="tab" role="tab" type="button" data-i="'+i+'" aria-selected="'+(i===si)+'"><b>'+s.emoji+' '+esc(s.name)+'</b><span>'+esc(s.sub)+'</span></button>'
+  ).join("");
+}
+function buildTrack(){
+  const sc = SCN[si];
+  $("track").innerHTML = sc.steps.map((s,i) =>
+    '<button type="button" data-i="'+i+'" class="'+(s.k==="err"?"err":"")+'" aria-label="Step '+(i+1)+': '+esc(s.t)+'" title="'+(i+1)+'. '+esc(s.t)+'"></button>'
+  ).join("");
+}
+function lineLabel(l){
+  if(!l || !l.length) return "";
+  if(l.length === 1) return "Line " + l[0];
+  const mn = Math.min.apply(null,l), mx = Math.max.apply(null,l);
+  return (mx - mn + 1 === l.length) ? "Lines " + mn + "–" + mx : "Lines " + l.join(", ");
+}
+
+function render(scrollCode){
+  const sc = SCN[si], steps = sc.steps, st = steps[cur], n = steps.length;
+
+  document.querySelectorAll(".tab").forEach((b,i) => b.setAttribute("aria-selected", String(i===si)));
+  $("scnIntro").textContent = sc.intro;
+
+  /* track */
+  const tb = $("track").children;
+  for(let i=0;i<tb.length;i++){
+    tb[i].classList.toggle("done", i < cur);
+    tb[i].classList.toggle("cur", i === cur);
+    if(i === cur) tb[i].setAttribute("aria-current","step"); else tb[i].removeAttribute("aria-current");
+  }
+  const tk = $("track"), cb = tb[cur];
+  if(cb){ tk.scrollTo({left: Math.max(0, cb.offsetLeft - tk.clientWidth/2), behavior: reduceMotion ? "auto" : "smooth"}); }
+
+  /* board */
+  $("stepNo").textContent = "Step " + (cur+1) + " / " + n;
+  const tg = TAGS[st.k] || TAGS.call;
+  $("stepTag").innerHTML = '<i style="background:'+tg[1]+'"></i>' + esc(tg[0]);
+  $("stepTitle").textContent = st.t;
+  $("stepText").innerHTML = st.d;
+
+  /* code panel */
+  const body = $("codeBody");
+  if(st.f){
+    const F = FILES[st.f], on = new Set(st.l || []);
+    $("codePath").textContent = st.f;
+    $("codeLine").textContent = lineLabel(st.l);
+    body.innerHTML = '<div class="lines">' + F.lines.map((ln,i) =>
+      '<div class="ln'+(on.has(i+1)?" on":"")+'"><span class="no">'+(i+1)+'</span><span class="tx">'+(hl(ln, F.lang) || " ")+'</span></div>'
+    ).join("") + '</div>';
+    const first = body.querySelector(".ln.on");
+    if(first){
+      const top = first.offsetTop - body.clientHeight/3;
+      body.scrollTo({top: Math.max(0, top), behavior: (reduceMotion || !scrollCode) ? "auto" : "smooth"});
+    }
+  } else {
+    const x = st.x;
+    $("codePath").textContent = "Bahar ki duniya";
+    $("codeLine").textContent = x.title;
+    body.innerHTML = '<div class="ext-card '+(x.cls||"")+'"><div class="big" aria-hidden="true">'+x.icon+'</div><h4>'+esc(x.title)+'</h4><pre>'+esc(x.body)+'</pre></div>';
+    body.scrollTop = 0;
+  }
+
+  /* files tree */
+  const seen = new Set();
+  for(let i=0;i<=cur;i++){ const s = steps[i]; if(s.f) seen.add(s.f); if(s.x) seen.add("x:"+s.x.g); }
+  $("tree").innerHTML = TREE.map(r => {
+    if(!r.key) return '<div class="tree-row folder" style="padding-left:'+(6+r.d*14)+'px"><span class="dot"></span>'+esc(r.name)+'</div>';
+    const cls = (st.f===r.key ? " on" : "") + (seen.has(r.key) ? " seen" : "");
+    return '<div class="tree-row'+cls+'" style="padding-left:'+(6+r.d*14)+'px"><span class="dot"></span><span class="tnm">'+esc(r.name)+'</span>'+(r.isNew?'<span class="newb">naya</span>':'')+'</div>';
+  }).join("");
+  $("ext").innerHTML = EXT.map(e => {
+    const cls = (st.x && st.x.g===e.key ? " on" : "") + (seen.has("x:"+e.key) ? " seen" : "");
+    return '<div class="tree-row'+cls+'" style="font-family:var(--body);font-size:14px"><span class="dot"></span>'+esc(e.name)+'</div>';
+  }).join("");
+
+  /* stack */
+  let stack = null;
+  for(let i=cur;i>=0;i--){ if(steps[i].s){ stack = steps[i].s; break; } }
+  stack = stack || ["node server.js"];
+  $("stack").innerHTML = stack.map((s,i) =>
+    '<li style="padding-left:'+(i*12)+'px">'+(i ? '<span class="arr">↳ </span>' : '')+esc(s)+'</li>'
+  ).join("");
+
+  /* terminal */
+  const tl = (sc.pre||[]).map(t => '<span class="old">'+esc(t)+'</span>');
+  for(let i=0;i<=cur;i++){
+    if(steps[i].o) steps[i].o.split("\n").forEach(t => tl.push('<span class="'+(i===cur?"new":"")+'">'+esc(t)+'</span>'));
+  }
+  const term = $("term");
+  term.innerHTML = tl.length ? tl.join("\n") : '<span class="old">(abhi terminal khaali hai)</span>';
+  term.scrollTop = term.scrollHeight;
+
+  /* response */
+  let r = null;
+  for(let i=cur;i>=0;i--){ if(steps[i].r){ r = steps[i].r; break; } }
+  $("resp").innerHTML = r
+    ? '<span class="status s'+Math.floor(r.c/100)+'">'+r.c+' '+esc(r.t)+'</span><pre>'+esc(r.b)+'</pre>'
+    : '<div class="empty">'+esc(sc.respEmpty)+'</div>';
+
+  /* controls */
+  $("bPrev").disabled = cur === 0;
+  $("bReset").disabled = cur === 0;
+  const last = cur === n-1;
+  $("bNext").textContent = last ? (si < SCN.length-1 ? "Agla scenario" : "Sab ho gaya 🎉") : "Aage";
+  $("bNext").disabled = last && si === SCN.length-1;
+  if(last && timer) stopAuto();
+}
+
+function go(i, scroll){ const n = SCN[si].steps.length; cur = Math.max(0, Math.min(n-1, i)); render(scroll !== false); }
+function setScn(i){ stopAuto(); si = i; cur = 0; buildTrack(); render(false); }
+function next(){
+  const n = SCN[si].steps.length;
+  if(cur < n-1) go(cur+1);
+  else if(si < SCN.length-1){ setScn(si+1); document.querySelector('.tab[data-i="'+si+'"]').scrollIntoView({block:"nearest",inline:"nearest"}); }
+}
+function prev(){ if(cur > 0) go(cur-1); }
+function stopAuto(){ if(timer){ clearInterval(timer); timer = null; } $("bAuto").textContent = "Auto chalao"; }
+function toggleAuto(){
+  if(timer){ stopAuto(); return; }
+  if(cur === SCN[si].steps.length-1) go(0);
+  $("bAuto").textContent = "Roko";
+  timer = setInterval(() => { if(cur < SCN[si].steps.length-1) go(cur+1); else stopAuto(); }, 3200);
+}
+
+$("tabs").addEventListener("click", e => { const b = e.target.closest(".tab"); if(b) setScn(+b.dataset.i); });
+$("track").addEventListener("click", e => { const b = e.target.closest("button"); if(b){ stopAuto(); go(+b.dataset.i); } });
+$("bNext").addEventListener("click", () => { stopAuto(); next(); });
+$("bPrev").addEventListener("click", () => { stopAuto(); prev(); });
+$("bReset").addEventListener("click", () => { stopAuto(); go(0); });
+$("bAuto").addEventListener("click", toggleAuto);
+document.addEventListener("keydown", e => {
+  if(e.altKey || e.ctrlKey || e.metaKey) return;
+  const t = e.target; if(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+  if(e.key === "ArrowRight"){ e.preventDefault(); stopAuto(); next(); }
+  else if(e.key === "ArrowLeft"){ e.preventDefault(); stopAuto(); prev(); }
+});
+
+buildTabs(); buildTrack(); render(false);
+
+/* ---------- Hero stop animation index ---------- */
+document.querySelectorAll(".stops").forEach((ol, k) => { ol.querySelectorAll("li").forEach((li,i) => li.style.setProperty("--i", i + k*4)); });
+
+
+/* ---------- Packages ---------- */
+const ROLES = [
+  ["🧰","express-async-handler","Async function ko lapet deta hai. Andar error throw ho to khud next(error) kar deta hai — har controller mein try/catch ki chhutti.","Station ka safety net — koi gire to seedha enquiry counter pe pahuncha deta hai."],
+  ["🔐","bcryptjs","Password ko hash karta hai (genSalt, hash), aur login pe check karta hai (compare). Hash ko wapas password nahi bana sakte.","Ticket pe ek-tarfa mohar — mohar se ticket nahi ban sakta, bas mila sakte ho."],
+  ["🎟️","jsonwebtoken","Login ke baad token banata hai (sign) aur har protected request pe check karta hai (verify).","Season pass — har baar ID dikhane ki jagah ek pass, jis pe railway ki mohar hai."]
+];
+$("roles").insertAdjacentHTML("beforeend", ROLES.map(r =>
+  '<div class="role"><div class="role-name"><span aria-hidden="true">'+r[0]+'</span>'+esc(r[1])+'</div><div>'+esc(r[2])+'</div><div class="role-rail">'+esc(r[3])+'</div></div>').join(""));
+
+/* ---------- Mistakes ---------- */
+const MIST = [
+  [".env mein JWT_SECRET daalna bhool gaye","jwt.sign ko secret chahiye. Na mile to register/login pe error.","Error: secretOrPrivateKey must have a value",
+   "PORT=5000\nDATABASE_URL=mongodb://localhost:27017/mydatabase","PORT=5000\nDATABASE_URL=mongodb://localhost:27017/mydatabase\nJWT_SECRET=koi_lamba_random_secret_yahan"],
+  ["Login mein select('+password') bhool gaye","select: false ki wajah se user.password undefined, aur bcrypt shikayat karega.","Error: Illegal arguments: string, undefined",
+   "const user = await User.findOne({ email });","const user = await User.findOne({ email }).select('+password');"],
+  ["throw se pehle res.status() nahi lagaya","errorHandler ko statusCode 200 milega aur woh 500 bana dega — galat password pe '500 Server Error'.","",
+   "throw new Error('Invalid email or password');","res.status(401);\nthrow new Error('Invalid email or password');"],
+  ["protect ko handler ke baad laga diya","Express order se chalata hai. getUsers pehle chal ke response bhej dega, protect kabhi nahi chalega — route khula reh gaya.","",
+   "router.get('/', getUsers, protect);","router.get('/', protect, getUsers);"],
+  ["Bearer ke baad space bhool gaye","startsWith('Bearer ') space ke saath check karta hai, aur split(' ') bhi space pe todta hai.","Not authorized, no token",
+   "Authorization: Bearer" + "eyJhbGci...","Authorization: Bearer eyJhbGci..."],
+  ["Asli password save kar diya","Database leak hua to sabke password sabke saamne. Hamesha hash karke save karo.","",
+   "await User.create({ name, email, password });","const salt = await bcrypt.genSalt(10);\nconst hashedPassword = await bcrypt.hash(password, salt);\nawait User.create({ name, email, password: hashedPassword });"]
+];
+$("mistakes").innerHTML = MIST.map(m =>
+  '<li class="mistake"><div><h3>'+esc(m[0])+'</h3><p>'+esc(m[1])+'</p>'+(m[2]?'<span class="errmsg">'+esc(m[2])+'</span>':'')+'</div>'+
+  '<div class="pair"><pre class="bad">'+m[3].split("\n").map(l=>hl(l,"js")).join("\n")+'</pre><pre class="good">'+m[4].split("\n").map(l=>hl(l,"js")).join("\n")+'</pre></div></li>').join("");
+
+/* ---------- Quiz ---------- */
+const QUIZ = [
+  ["const register = asyncHandler(async (req, res) => {…}) — asyncHandler kab call hota hai?", ["Jab register request aati hai","Server start hote waqt, kyunki brackets lage hain","Jab error aata hai","Kabhi nahi, Express khud chalata hai"], 1,
+   "Brackets = abhi call. Startup pe asyncHandler chalta hai aur ek wrapper function lautata hai; request pe wrapper chalta hai."],
+  ["Register ke baad database mein password kis roop mein hota hai?", ["Asli password: aman123","Encrypt kiya hua, jise key se wapas khol sakte hain","bcrypt hash, jise wapas password nahi bana sakte","Token ke andar"], 2,
+   "Hash one-way hai. Login pe dobara hash karke milate hain."],
+  ["bcrypt.compare password ko kaise check karta hai?", ["Hash ko decrypt karke","Naye password ko usi salt se hash karke dono hash milata hai","Token se","Database se poochh ke"], 1,
+   "Salt hash ke andar hi hota hai. Same password + same salt = same hash."],
+  ["JWT ke payload mein kya kabhi nahi daalna chahiye?", ["User ki id","Expiry time","Password ya koi secret","iat"], 2,
+   "Payload sirf encode hota hai — koi bhi padh sakta hai. Signature sirf chhed-chhaad pakadta hai, chhupata nahi."],
+  ["router.get('/', protect, getUsers) — bina token request aayi. getUsers chalega?", ["Haan, protect ke baad hamesha","Nahi — protect ne next() bola hi nahi, throw kiya","Haan, par khaali list dega","Sirf development mein"], 1,
+   "Agla function tabhi chalta hai jab pichhla next() bole. protect ne error throw kiya, to seedha errorHandler."]
+];
+let answers = {};
+function buildQuiz(){
+  answers = {};
+  $("quiz").innerHTML = QUIZ.map((q,qi) =>
+    '<div class="q" data-q="'+qi+'"><h3>'+(qi+1)+'. '+esc(q[0])+'</h3><div class="q-opts">'+
+    q[1].map((o,oi) => '<button type="button" class="q-opt" data-o="'+oi+'">'+esc(o)+'</button>').join("")+
+    '</div><p class="q-why" hidden></p></div>').join("");
+  updScore();
+}
+function updScore(){
+  const done = Object.keys(answers).length, right = Object.values(answers).filter(Boolean).length;
+  $("score").textContent = done === 0 ? "Score: abhi shuru karo" :
+    "Score: " + right + " / " + QUIZ.length + (done === QUIZ.length ? (right === QUIZ.length ? " — ekdum pakka!" : right >= 3 ? " — badhiya, thoda revise" : " — simulator ek baar aur chalao") : "");
+}
+$("quiz").addEventListener("click", e => {
+  const b = e.target.closest(".q-opt"); if(!b) return;
+  const box = b.closest(".q"), qi = +box.dataset.q, oi = +b.dataset.o, q = QUIZ[qi];
+  if(qi in answers) return;
+  answers[qi] = oi === q[2];
+  box.querySelectorAll(".q-opt").forEach((x,i) => { x.disabled = true; if(i === q[2]) x.classList.add("right"); else if(i === oi) x.classList.add("wrong"); });
+  const why = box.querySelector(".q-why");
+  why.innerHTML = (answers[qi] ? "<b>Sahi!</b> " : "<b>Nahi, sahi jawab hara wala hai.</b> ") + esc(q[3]);
+  why.hidden = false; updScore();
+});
+$("qReset").addEventListener("click", buildQuiz);
+buildQuiz();
+})();
+
+</script>
+</body>
+</html>

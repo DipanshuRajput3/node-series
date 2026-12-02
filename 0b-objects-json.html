@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Objects, Arrays aur JSON — Node.js, Hinglish mein</title>
+<meta name="description" content="Part 0B: destructuring, spread, map/filter/find, JSON aur res.json(). Dipanshu Rajput ki Node.js series.">
+<meta name="author" content="Dipanshu Rajput">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Hind:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EBEEF3;--surface:#FFFFFF;--surface-2:#F2F4F8;--ink:#1B1F3B;--muted:#566079;--line:#D3D9E4;
+  --board:#F4C430;--board-ink:#1B1F3B;
+  --go:#1E7F47;--stop:#C23A2F;--wait:#9A6600;--info:#2B59C3;--req:#7B4FC9;--db:#0F7A69;
+  --code-bg:#1B1F3B;--code-ink:#DCE1EF;--code-ln:#69718F;--code-hl:rgba(244,196,48,.15);
+  --track:#A3ABBD;
+  --display:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --body:"Hind",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#131626;--surface:#1B1F33;--surface-2:#23283F;--ink:#E6E9F3;--muted:#9AA2BA;--line:#2F3552;
+    --go:#46B87A;--stop:#F06A5E;--wait:#E5B64A;--info:#86A8FF;--req:#B596F5;--db:#3CC2AC;
+    --code-bg:#0E1120;--code-ln:#5E6788;--code-hl:rgba(244,196,48,.13);--track:#4A5273;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#131626;--surface:#1B1F33;--surface-2:#23283F;--ink:#E6E9F3;--muted:#9AA2BA;--line:#2F3552;
+  --go:#46B87A;--stop:#F06A5E;--wait:#E5B64A;--info:#86A8FF;--req:#B596F5;--db:#3CC2AC;
+  --code-bg:#0E1120;--code-ln:#5E6788;--code-hl:rgba(244,196,48,.13);--track:#4A5273;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+img,svg{max-width:100%}
+code{font-family:var(--mono);font-size:.84em;background:var(--surface-2);border:1px solid var(--line);padding:0 5px;border-radius:4px;white-space:nowrap}
+b,strong{font-weight:700}
+:focus-visible{outline:3px solid var(--info);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1260px;margin:0 auto;padding:0 20px}
+
+/* ---------- Hero ---------- */
+.hero{padding:56px 20px 30px}
+.hero h1{font-family:var(--display);font-stretch:118%;font-weight:850;font-size:clamp(38px,7.2vw,86px);line-height:.98;letter-spacing:-.02em;margin:0 0 20px;max-width:15ch}
+.lede{font-size:clamp(17px,1.6vw,20px);max-width:62ch;margin:0 0 34px;color:var(--ink)}
+.lede span{color:var(--muted)}
+.metros{display:grid;grid-template-columns:minmax(0,1fr);gap:26px;margin:0 0 34px}
+.metro{min-width:0}
+.metro-name{display:flex;align-items:baseline;gap:10px;font-weight:700;font-size:16px}
+.metro-name small{font-weight:500;color:var(--muted);font-size:14px}
+.stops{display:flex;list-style:none;margin:0;padding:10px 0 6px;overflow-x:auto;scrollbar-width:thin}
+.stops li{flex:0 0 auto;position:relative;padding:30px 22px 0 0;font-family:var(--mono);font-size:13px;white-space:nowrap}
+.stops li::before{content:"";position:absolute;top:10px;left:0;right:0;height:6px;background:var(--c);border-radius:0}
+.stops li:first-child::before{border-radius:3px 0 0 3px}
+.stops li:last-child::before{right:auto;width:18px;border-radius:0 3px 3px 0}
+.stops li::after{content:"";position:absolute;top:4px;left:0;width:18px;height:18px;border-radius:50%;background:var(--surface);border:4px solid var(--track);animation:lit .35s ease-out forwards;animation-delay:calc(var(--i,0) * 70ms + 200ms)}
+@keyframes lit{to{border-color:var(--c)}}
+@media (prefers-reduced-motion: reduce){.stops li::after{animation:none;border-color:var(--c)}html{scroll-behavior:auto}}
+.cta{display:inline-block;background:var(--board);color:var(--board-ink);font-weight:700;text-decoration:none;padding:12px 20px;border-radius:6px;box-shadow:inset 0 0 0 3px var(--board),inset 0 0 0 5px var(--board-ink);font-size:17px}
+
+/* ---------- Sections ---------- */
+.sec{padding:46px 20px}
+.sec h2{font-family:var(--display);font-stretch:112%;font-weight:800;font-size:clamp(26px,3.4vw,40px);line-height:1.08;margin:0 0 10px;letter-spacing:-.01em}
+.sec-lede{max-width:68ch;margin:0 0 22px;color:var(--muted)}
+.sec-lede b{color:var(--ink)}
+hr.rule{border:0;border-top:1px solid var(--line);margin:0}
+
+/* ---------- Simulator ---------- */
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.tab{display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:8px 12px 7px;font:inherit;cursor:pointer;max-width:230px;line-height:1.3}
+.tab b{font-size:15px;font-weight:700}
+.tab span{font-size:13px;color:var(--muted);margin-top:2px}
+.tab:hover{border-color:var(--ink)}
+.tab[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.tab[aria-selected="true"] span{color:inherit;opacity:.78}
+.scn-intro{margin:14px 0 4px;max-width:80ch;color:var(--muted);font-size:16px}
+.track{display:flex;align-items:center;overflow-x:auto;padding:10px 2px 12px;position:relative;scrollbar-width:thin;margin-bottom:6px}
+.track button{flex:0 0 auto;width:24px;height:28px;border:0;background:transparent;position:relative;cursor:pointer;padding:0}
+.track button::before{content:"";position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;background:var(--track)}
+.track button:first-child::before{left:50%}
+.track button:last-child::before{right:50%}
+.track button::after{content:"";position:absolute;left:50%;top:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:var(--surface);border:3px solid var(--track)}
+.track button.err::after{border-color:var(--stop)}
+.track button.done::before{background:var(--ink)}
+.track button.done::after{background:var(--ink);border-color:var(--ink)}
+.track button.done.err::after{background:var(--stop);border-color:var(--stop)}
+.track button.cur::before{background:linear-gradient(90deg,var(--ink) 50%,var(--track) 50%)}
+.track button.cur::after{width:20px;height:20px;margin:-10px 0 0 -10px;background:var(--board);border:3px solid var(--board-ink)}
+
+.sim{display:grid;gap:14px;grid-template-columns:230px minmax(0,1fr) minmax(0,390px);grid-template-rows:auto 1fr auto;grid-template-areas:"files code explain" "files code ctrl" "stack term resp";align-items:start}
+.files{grid-area:files}.code{grid-area:code}.explain{grid-area:explain}.ctrl{grid-area:ctrl}.stack{grid-area:stack}.term{grid-area:term}.resp{grid-area:resp}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.panel h3{font-size:14px;font-weight:600;color:var(--muted);margin:0 0 8px;font-family:var(--body)}
+.panel h3 + * {margin-top:0}
+.files h3:not(:first-child){margin-top:16px}
+.tree-row{display:flex;align-items:center;gap:7px;padding:3px 6px;border-radius:6px;font-family:var(--mono);font-size:12.5px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tree-row .dot{flex:0 0 7px;width:7px;height:7px;border-radius:50%;border:1.5px solid var(--track)}
+.tree-row.folder{color:var(--muted)}
+.tree-row.folder .dot{visibility:hidden}
+.tree-row.seen .dot{background:var(--go);border-color:var(--go)}
+.tree-row.on{background:var(--board);color:var(--board-ink);font-weight:600}
+.tree-row.on .dot{background:var(--board-ink);border-color:var(--board-ink)}
+.legend-mini{font-size:12.5px;color:var(--muted);margin-top:12px;line-height:1.4}
+
+.code{background:var(--code-bg);border:0;padding:0;overflow:hidden;align-self:stretch;display:flex;flex-direction:column}
+.code-head{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.08);color:#C9CFE0;font-family:var(--mono);font-size:12.5px}
+.code-head #codePath{color:#fff;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.code-head #codeLine{color:var(--board);white-space:nowrap}
+.code-body{overflow:auto;padding:10px 0 14px;position:relative;font-family:var(--mono);font-size:13.5px;line-height:1.7;color:var(--code-ink);max-height:520px;flex:1}
+.lines{display:inline-block;min-width:100%}
+.ln{display:flex;white-space:pre;border-left:3px solid transparent;padding-right:16px;transition:background .2s}
+.ln .no{flex:0 0 42px;text-align:right;padding-right:14px;color:var(--code-ln);user-select:none}
+.ln.on{background:var(--code-hl);border-left-color:var(--board)}
+.ln.on .no{color:var(--board);font-weight:600}
+.t-k{color:#FF9E64}.t-s{color:#A9DC8C}.t-c{color:#7E88A8;font-style:italic}.t-n{color:#7DCFFF}.t-key{color:#9DB7FF}
+.ext-card{padding:26px 22px;color:var(--code-ink)}
+.ext-card .big{font-size:42px;line-height:1}
+.ext-card h4{font-family:var(--display);font-stretch:110%;font-size:22px;margin:10px 0 12px;color:#fff;font-weight:800}
+.ext-card pre{background:rgba(255,255,255,.06);border-left:3px solid var(--board);border-radius:0 8px 8px 0;padding:12px 14px;white-space:pre-wrap;word-break:break-word;font-family:var(--mono);font-size:13.5px;line-height:1.65;margin:0}
+.ext-card.bad pre{border-left-color:#F06A5E}
+.ext-card.ok pre{border-left-color:#46B87A}
+
+.board{background:var(--board);color:var(--board-ink);border-radius:4px;padding:14px 16px 16px;box-shadow:inset 0 0 0 3px var(--board),inset 0 0 0 5px var(--board-ink)}
+.board-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.tag{display:inline-flex;align-items:center;gap:6px;background:var(--board-ink);color:#fff;border-radius:999px;padding:1px 10px 0;font-size:12.5px;font-weight:500;white-space:nowrap}
+.tag i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.board-title{font-family:var(--display);font-stretch:112%;font-weight:800;font-size:clamp(20px,2vw,25px);line-height:1.15;margin-top:8px}
+.explain-text{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin-top:12px;font-size:16.5px;line-height:1.62}
+.explain-text code{white-space:normal;word-break:break-word}
+.explain-text .flow{display:block;margin-top:10px;padding:10px 12px;background:var(--surface-2);border-radius:8px;font-size:15px;line-height:1.55}
+
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px}
+.btn{font:inherit;font-weight:600;font-size:15px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);padding:8px 14px;border-radius:8px;cursor:pointer;min-height:42px;line-height:1.2}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--ink);color:var(--bg);flex:1 1 auto;min-width:110px}
+.btn.primary:hover{opacity:.92;background:var(--ink)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.kbd-hint{font-size:12.5px;color:var(--muted);width:100%;margin-top:2px}
+
+.stack ol{list-style:none;margin:0;padding:0;font-family:var(--mono);font-size:12.5px;line-height:1.55}
+.stack li{padding:2px 0;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stack li:last-child{color:var(--ink);font-weight:600}
+.stack li .arr{color:var(--track)}
+.stack .note{font-family:var(--body);font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.4}
+.term pre,.resp pre{background:var(--code-bg);color:#CFE3D5;border-radius:8px;margin:0;padding:10px 12px;font-family:var(--mono);font-size:12.5px;line-height:1.6;white-space:pre-wrap;word-break:break-word;overflow:auto}
+.term pre{min-height:128px;max-height:230px}
+.term .old{color:#6F7894}
+.term .new{color:var(--board)}
+.resp pre{max-height:260px;color:var(--code-ink)}
+.resp .empty{color:var(--muted);font-size:15px;padding:6px 0}
+.status{display:inline-block;font-weight:700;font-size:14px;padding:1px 11px 0;border-radius:999px;margin-bottom:8px;font-family:var(--body)}
+.status.s2{background:#1E7F47;color:#fff}.status.s4{background:#F4C430;color:#1B1F3B}.status.s5{background:#C23A2F;color:#fff}
+
+@media (max-width:1120px){
+  .sim{grid-template-columns:220px minmax(0,1fr);grid-template-rows:none;grid-template-areas:"explain explain" "ctrl ctrl" "files code" "stack code" "term resp"}
+}
+@media (max-width:760px){
+  .hero{padding-top:36px}
+  .sec{padding:36px 16px}
+  .wrap{padding:0 16px}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:thin}
+  .tab{flex:0 0 auto;max-width:210px}
+  .sim{display:flex;flex-direction:column}
+  .explain{order:1}.code{order:2}.term{order:3}.resp{order:4}.stack{order:5}.files{order:6}
+  .ctrl{order:9;position:sticky;bottom:0;z-index:5;border-radius:12px 12px 0 0;margin:0 -16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 20px rgba(0,0,0,.12)}
+  .kbd-hint{display:none}
+  .ctrl{flex-wrap:nowrap;gap:6px}
+  .ctrl .btn{font-size:14.5px;padding:8px 11px}
+  #bReset{display:none}
+  .btn.primary{min-width:0}
+  .code-body{max-height:400px;font-size:12.8px}
+  .explain-text{font-size:16px}
+}
+
+/* ---------- Roles ---------- */
+.roles{border-top:2px solid var(--ink)}
+.role{display:grid;grid-template-columns:minmax(170px,230px) minmax(0,1.3fr) minmax(0,1fr);gap:18px;padding:14px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.role-name{font-family:var(--mono);font-size:14px;font-weight:600;display:flex;gap:10px;align-items:baseline}
+.role-name span{font-family:var(--body);font-size:20px}
+.role-rail{color:var(--muted);font-size:15.5px;border-left:3px solid var(--board);padding-left:12px}
+.role-head{font-size:13.5px;color:var(--muted);font-weight:600;padding:8px 0;border-bottom:1px solid var(--line)}
+@media (max-width:760px){
+  .role{grid-template-columns:minmax(0,1fr);gap:4px}
+  .role-head{display:none}
+}
+
+/* ---------- next() rail ---------- */
+.flags{display:flex;flex-wrap:wrap;gap:10px 22px;margin:0 0 26px;font-size:15.5px}
+.flags div{display:flex;align-items:center;gap:8px}
+.flag{width:16px;height:12px;border-radius:2px;display:inline-block}
+.rail-wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:36px;align-items:start}
+.rail{list-style:none;margin:0;padding:0;position:relative}
+.rail::before{content:"";position:absolute;left:10px;top:12px;bottom:18px;width:6px;background:var(--go);border-radius:3px}
+.rail.red::before{background:repeating-linear-gradient(to bottom,var(--stop) 0 10px,transparent 10px 16px)}
+.st{position:relative;padding:0 0 22px 46px}
+.st::before{content:"";position:absolute;left:2px;top:3px;width:22px;height:22px;border-radius:50%;background:var(--surface);border:5px solid var(--ink)}
+.rail.red .st::before{border-color:var(--stop)}
+.st-name{font-family:var(--mono);font-weight:600;font-size:15px}
+.st-do{color:var(--muted);font-size:15.5px;margin:2px 0 4px}
+.ex{display:inline-block;font-size:13.5px;padding:1px 10px 0;border-radius:999px;border:1.5px solid currentColor;margin:4px 6px 0 0;font-weight:600}
+.ex.go{color:var(--go)}.ex.stop{color:var(--stop)}.ex.end{color:var(--info)}.ex.skip{color:var(--muted)}
+.rail-gap{font-size:14px;color:var(--stop);font-weight:600;margin:6px 0 14px 46px}
+.side-note{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--board);border-radius:0 10px 10px 0;padding:16px 18px;font-size:16px}
+.side-note h3{margin:0 0 8px;font-size:18px;font-family:var(--display);font-stretch:108%;font-weight:800}
+.side-note p{margin:0 0 10px}
+.side-note pre{background:var(--code-bg);color:var(--code-ink);font-family:var(--mono);font-size:12.8px;border-radius:8px;padding:10px 12px;overflow-x:auto;margin:6px 0 10px;line-height:1.6}
+@media (max-width:900px){.rail-wrap{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- Require tree ---------- */
+.deps-wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:36px;align-items:start}
+.deps-scroll{overflow-x:auto;padding-bottom:6px}
+.deps,.deps ul{list-style:none;margin:0;padding:0}
+.deps ul{padding-left:26px}
+.deps li{position:relative;padding:5px 0 5px 20px}
+.deps > li{padding-left:0}
+.deps ul > li::before{content:"";position:absolute;left:0;top:0;bottom:0;border-left:2px solid var(--track)}
+.deps ul > li:last-child::before{bottom:auto;height:22px}
+.deps ul > li::after{content:"";position:absolute;left:0;top:22px;width:16px;border-top:2px solid var(--track)}
+.dn{display:inline-flex;gap:9px;align-items:center;background:var(--surface);border:1.5px solid var(--ink);border-radius:8px;padding:4px 11px 4px 5px;font-family:var(--mono);font-size:13px;white-space:nowrap}
+.dn.pkg{border-style:dashed;border-color:var(--track);color:var(--muted)}
+.dn small{font-family:var(--body);color:var(--muted);font-size:12.5px}
+.ord{background:var(--board);color:var(--board-ink);border-radius:50%;min-width:24px;height:24px;display:inline-grid;place-items:center;font-family:var(--body);font-weight:700;font-size:12.5px;padding-top:1px}
+.dn.pkg .ord{background:var(--surface-2);color:var(--muted)}
+@media (max-width:900px){.deps-wrap{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- Concepts ---------- */
+.concepts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 40px}
+.concept{border-left:4px solid var(--ink);padding:2px 0 2px 16px}
+.concept h3{margin:0 0 4px;font-family:var(--mono);font-size:15.5px;font-weight:600}
+.concept p{margin:0;color:var(--muted);font-size:16px}
+.concept p b{color:var(--ink)}
+@media (max-width:760px){.concepts{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- Mistakes ---------- */
+.mistakes{list-style:none;margin:0;padding:0;counter-reset:m}
+.mistake{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px 28px;padding:20px 0;border-top:1px solid var(--line)}
+.mistake h3{margin:0 0 6px;font-size:18px;font-weight:700;line-height:1.3}
+.mistake p{margin:0;color:var(--muted);font-size:15.5px}
+.mistake .errmsg{display:block;margin-top:8px;font-family:var(--mono);font-size:12.5px;color:var(--stop);word-break:break-word}
+.pair{display:grid;gap:8px}
+.pair pre{margin:0;background:var(--code-bg);color:var(--code-ink);font-family:var(--mono);font-size:12.8px;line-height:1.6;border-radius:8px;padding:10px 12px 10px 38px;overflow-x:auto;position:relative}
+.pair pre::before{position:absolute;left:12px;top:10px;font-family:var(--body);font-weight:700}
+.pair .bad::before{content:"✗";color:#F06A5E}
+.pair .good::before{content:"✓";color:#46B87A}
+@media (max-width:820px){.mistake{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- Quiz ---------- */
+.quiz{display:grid;gap:18px;max-width:860px}
+.q{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.q h3{margin:0 0 10px;font-size:17.5px;font-weight:700;line-height:1.35}
+.q-opts{display:grid;gap:8px}
+.q-opt{font:inherit;text-align:left;border:1.5px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:8px;padding:9px 12px;cursor:pointer;font-size:15.5px;line-height:1.4}
+.q-opt:hover:not(:disabled){border-color:var(--ink)}
+.q-opt:disabled{cursor:default}
+.q-opt.right{border-color:var(--go);background:color-mix(in srgb,var(--go) 14%,var(--surface));font-weight:600}
+.q-opt.wrong{border-color:var(--stop);background:color-mix(in srgb,var(--stop) 12%,var(--surface))}
+.q-why{margin:10px 0 0;font-size:15.5px;color:var(--muted)}
+.q-why b{color:var(--ink)}
+.score{font-weight:700;font-size:18px;margin-top:4px}
+.btn.small{min-height:36px;padding:6px 12px;font-size:14px}
+
+footer{padding:30px 20px 60px;color:var(--muted);font-size:15px}
+footer p{max-width:70ch;margin:0}
+
+
+.series{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:14.5px;padding:14px 20px 0}
+.series span{color:var(--muted)}
+.series a{color:var(--ink);font-weight:600;text-decoration:none;border-bottom:2px solid var(--line);padding-bottom:1px}
+.series a:hover{border-bottom-color:var(--ink)}
+.series a[aria-current="page"]{border-bottom-color:var(--board)}
+.newb{margin-left:auto;flex:0 0 auto;font-family:var(--body);font-size:11px;font-weight:700;background:var(--req);color:#fff;border-radius:999px;padding:0 7px;line-height:1.6}
+.tree-row.on .newb{background:var(--board-ink)}
+.tnm{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sim{grid-template-columns:268px minmax(0,1fr) minmax(0,370px)}
+@media (max-width:1120px){.sim{grid-template-columns:262px minmax(0,1fr)}}
+.three-src{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.src{border-top:5px solid var(--tc);padding-top:10px}
+.src h3{margin:0 0 4px;font-family:var(--mono);font-size:16px}
+.src p{margin:0 0 8px;color:var(--muted);font-size:15.5px}
+.src pre,.urlbox{background:var(--code-bg);color:var(--code-ink);font-family:var(--mono);font-size:12.8px;border-radius:8px;padding:10px 12px;overflow-x:auto;margin:0;line-height:1.6}
+.urlbox{font-size:14.5px;margin:0 0 20px;padding:14px 16px}
+.urlbox .u1{color:#FF9E64}.urlbox .u2{color:#B596F5}.urlbox .u3{color:#46B87A}.urlbox .u4{color:#86A8FF}
+@media (max-width:860px){.three-src{grid-template-columns:minmax(0,1fr)}}
+.tbl-wrap{overflow-x:auto;border-top:2px solid var(--ink)}
+.tbl{width:100%;border-collapse:collapse;font-size:15.5px;min-width:620px}
+.tbl th{text-align:left;font-size:13.5px;color:var(--muted);font-weight:600;padding:9px 12px 9px 0;border-bottom:1px solid var(--line)}
+.tbl td{padding:11px 12px 11px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl td code{white-space:nowrap}
+.mth{font-family:var(--mono);font-weight:600;font-size:13px;padding:1px 8px;border-radius:4px;color:#fff;display:inline-block}
+.m-get{background:#1E7F47}.m-post{background:#2B59C3}.m-put{background:#9A6600}.m-del{background:#C23A2F}
+.task-list{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-width:820px}
+.task-list li label{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:start;font-size:16px;cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.task-list input{width:18px;height:18px;margin:3px 0 0;accent-color:var(--go)}
+.task-list input:checked + span{color:var(--muted);text-decoration:line-through}
+.task-list code{white-space:normal}
+.rel{display:grid;grid-template-columns:minmax(0,1fr) 120px minmax(0,1fr);gap:0;align-items:center;max-width:900px}
+.coll{white-space:pre;background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:12px 14px;font-family:var(--mono);font-size:12.8px;line-height:1.65;overflow-x:auto}
+.coll b{display:block;white-space:normal;font-family:var(--body);color:#fff;font-size:14.5px;margin-bottom:6px}
+.coll .hl{background:rgba(244,196,48,.22);color:#F4C430;border-radius:3px;padding:0 3px}
+.arrow{text-align:center;font-size:13px;color:var(--muted);font-weight:600;padding:0 6px}
+.arrow::before{content:"";display:block;height:4px;background:var(--board);margin:0 0 6px;border-radius:2px}
+@media (max-width:760px){.rel{grid-template-columns:minmax(0,1fr)}.arrow{padding:10px 0}.arrow::before{width:4px;height:26px;margin:0 auto 6px}}
+.pair2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.pair2 .lbl{font-weight:700;font-size:15px;margin-bottom:6px}
+.pair2 pre{margin:0;background:var(--code-bg);color:var(--code-ink);font-family:var(--mono);font-size:12.8px;border-radius:8px;padding:10px 12px;overflow-x:auto;line-height:1.6}
+@media (max-width:760px){.pair2{grid-template-columns:minmax(0,1fr)}}
+.where2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+@media (max-width:820px){.where2{grid-template-columns:minmax(0,1fr)}}
+
+
+
+.series{padding-bottom:6px}
+.byline{font-size:14.5px;color:var(--muted);font-weight:600;margin:-18px 0 30px}
+.series .soon{color:var(--muted);font-weight:500;border-bottom:2px dotted var(--line);padding-bottom:1px;cursor:default;opacity:.8}
+.yn{display:inline-block;font-size:13px;font-weight:700;padding:1px 10px 0;border-radius:999px;white-space:nowrap}
+.yn.yes{background:color-mix(in srgb,var(--go) 16%,var(--surface));color:var(--go)}
+.yn.no{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.tbl td{line-height:1.5}
+.side-note code,.tbl td code.wrap{white-space:normal;overflow-wrap:anywhere}
+.status.s0{background:var(--surface-2);color:var(--muted)}
+.install{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 30px}
+.install pre{margin:0;background:var(--code-bg);color:#CFE3D5;font-family:var(--mono);font-size:13.5px;border-radius:8px;padding:10px 14px;overflow-x:auto;max-width:100%}
+.install small{color:var(--muted);font-size:14px;max-width:46ch}
+.status.s3{background:#2B59C3;color:#fff}
+.m-patch{background:#7B4FC9}
+footer .credit{margin-top:12px;color:var(--muted)}
+footer .credit b{color:var(--ink)}
+</style>
+</head>
+<body>
+<nav class="series wrap" aria-label="Series"><span>Seekhne ki series:</span><a href="0a-functions.html">0A. Functions</a><a href="0b-objects-json.html" aria-current="page">0B. Objects + JSON</a><a href="0c-modules-errors.html">0C. Modules + Errors</a><a href="1-flow.html">1. Flow simulator</a><a href="2-errors.html">2. Error padhna</a><a href="3-login-jwt.html">3. Login + JWT</a><a href="4-crud.html">4. CRUD</a><a href="5-models.html">5. Models ka rishta</a><a href="6-deploy.html">6. Deploy</a><a href="7-async.html">7. Async flow</a><a href="8-validation.html">8. Validation + Middleware</a><a href="9-http-rest.html">9. HTTP + REST</a><a href="index.html">Saare parts</a></nav>
+
+<header class="hero wrap">
+  <h1>Objects, Arrays aur JSON</h1>
+  <p class="lede">Backend ka 90% kaam ek hi cheez hai: <b>data lena, badalna, aur wapas bhejna</b>. Request mein data <code>req.body</code> object ban ke aata hai, database se products ka <b>array</b> aata hai, aur client ko <b>JSON</b> jaata hai. Is part mein teeno pakke karenge. <span>Har output asli hai — code chala ke liya gaya.</span></p>
+  <p class="byline">Dipanshu Rajput · Node.js backend seekhne ki series · Part 0B</p>
+  <div class="metros">
+    <div class="metro" style="--c:var(--info)">
+      <div class="metro-name">Body ka safar <small>client → tumhara code</small></div>
+      <ol class="stops"><li>Postman (JSON text)</li><li>express.json()</li><li>req.body (object)</li><li>{ name, email } = req.body</li><li>User.create()</li></ol>
+    </div>
+    <div class="metro" style="--c:var(--go)">
+      <div class="metro-name">Response ka safar <small>tumhara code → client</small></div>
+      <ol class="stops"><li>object / array</li><li>res.json()</li><li>JSON.stringify</li><li>Content-Type: application/json</li><li>Postman</li></ol>
+    </div>
+    <div class="metro" style="--c:var(--req)">
+      <div class="metro-name">Array ke 3 auzaar <small>sab callback lete hain</small></div>
+      <ol class="stops"><li>map → sab badlo</li><li>filter → kuch chuno</li><li>find → ek dhoondho</li></ol>
+    </div>
+  </div>
+  <a class="cta" href="#sim">Simulator mein step by step dekho</a>
+</header>
+
+<hr class="rule">
+
+<section id="sim" class="wrap sec" aria-labelledby="simTitle">
+  <h2 id="simTitle">Simulator: ek-ek step chalao</h2>
+  <p class="sec-lede">Pehle chaar scenario chhoti practice files hain — <code>node practice/…</code> se chalti hain. Paanchwa ek chhota server hai jo asli request leta hai. Har scenario tumhare project ki kisi line se judta hai.</p>
+  <div class="tabs" role="tablist" id="tabs" aria-label="Scenarios"></div>
+  <p class="scn-intro" id="scnIntro"></p>
+  <div class="track" id="track" aria-label="Steps"></div>
+  <div class="sim">
+    <aside class="panel files" aria-label="Project files"><h3>Project files</h3><div id="tree"></div><h3>Bahar ki duniya</h3><div id="ext"></div><p class="legend-mini">Peeli = abhi yahan hain. Hari bindi = is scenario mein chal chuki hai.</p></aside>
+    <div class="panel code" aria-live="polite"><div class="code-head"><span id="codePath"></span><span id="codeLine"></span></div><div class="code-body" id="codeBody"></div></div>
+    <div class="explain"><div class="board"><div class="board-top"><span id="stepNo"></span><span class="tag" id="stepTag"></span></div><div class="board-title" id="stepTitle"></div></div><div class="explain-text" id="stepText"></div></div>
+    <div class="ctrl" aria-label="Controls"><button class="btn" id="bReset" type="button">Shuru se</button><button class="btn" id="bPrev" type="button">Peeche</button><button class="btn primary" id="bNext" type="button">Aage</button><button class="btn" id="bAuto" type="button">Auto chalao</button><div class="kbd-hint">Keyboard pe ← aur → keys se bhi chala sakte ho.</div></div>
+    <div class="panel stack"><h3>Call stack — kaun kiske andar</h3><ol id="stack"></ol><p class="note">Sabse neeche wala abhi chal raha hai.</p></div>
+    <div class="panel term"><h3>Terminal</h3><pre id="term"></pre></div>
+    <div class="panel resp"><h3>Client ko response</h3><div id="resp"></div></div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<section class="wrap sec" aria-labelledby="mffTitle">
+  <h2 id="mffTitle">map, filter, find — kab kaunsa?</h2>
+  <p class="sec-lede">Teeno ek <b>callback</b> lete hain (Part 0A yaad hai?) aur array ke har item pe use chalate hain. Farak sirf is mein hai ki <b>wapas kya milta hai</b>.</p>
+  <div class="tbl-wrap"><table class="tbl">
+    <thead><tr><th>Method</th><th>Kya karta hai</th><th>Wapas milta hai</th><th>Kuch na mile to</th><th>Misaal</th></tr></thead>
+    <tbody>
+      <tr><td><code>map</code></td><td>Har item ko badal deta hai</td><td>Naya array, <b>utni hi length</b></td><td>—</td><td>Saare products ke sirf naam</td></tr>
+      <tr><td><code>filter</code></td><td>Shart pe khare items chunta hai</td><td>Naya array, length kam ya barabar</td><td><code>[]</code> khaali array</td><td>Sirf mobile category</td></tr>
+      <tr><td><code>find</code></td><td>Pehla matching item dhoondhta hai</td><td><b>Ek item</b>, array nahi</td><td><code>undefined</code></td><td>Id p1 wala product</td></tr>
+    </tbody>
+  </table></div>
+  <div class="side-note" style="margin-top:22px">
+    <h3>Dhyaan: Product.find() aur products.find() alag hain!</h3>
+    <p><code>Product.find()</code> — <b>Mongoose</b> ka method. Database se poochta hai, ek <b>array</b> lautata hai (Promise ke andar, isliye <code>await</code>).</p>
+    <p style="margin:0"><code>products.find(fn)</code> — <b>JavaScript array</b> ka method. Jo array pehle se haath mein hai, usme se <b>ek</b> item dhoondhta hai. Database se koi lena-dena nahi.</p>
+  </div>
+</section>
+
+<hr class="rule">
+
+<section class="wrap sec" aria-labelledby="jsonTitle">
+  <h2 id="jsonTitle">Object aur JSON mein farak</h2>
+  <p class="sec-lede">JSON dikhne mein object jaisa hai, par woh <b>text</b> hai — ek lambi string. Network pe sirf text ja sakta hai, isliye object ko JSON banake bhejte hain. Jaise railway ka chart: train ka data kaagaz pe chhap ke jaata hai.</p>
+  <div class="tbl-wrap"><table class="tbl">
+    <thead><tr><th></th><th>JavaScript object</th><th>JSON</th></tr></thead>
+    <tbody>
+      <tr><td><b>Kya hai</b></td><td>Memory mein rakhi cheez</td><td>Text (string)</td></tr>
+      <tr><td><b>typeof</b></td><td><code>'object'</code></td><td><code>'string'</code></td></tr>
+      <tr><td><b>Keys</b></td><td><code>{ name: 'Aman' }</code> — quotes optional</td><td><code>{"name":"Aman"}</code> — <b>double</b> quotes zaroori</td></tr>
+      <tr><td><b>Function, undefined</b></td><td>Rakh sakte ho</td><td>Gayab ho jaate hain</td></tr>
+      <tr><td><b>Date</b></td><td>Date object</td><td>String ban jaati hai: <code>"2026-12-02T10:00:00.000Z"</code></td></tr>
+      <tr><td><b>Aakhri comma</b></td><td><code>{ a: 1, }</code> chalta hai</td><td>Error — Express 400 bhejta hai</td></tr>
+      <tr><td><b>Badalna</b></td><td><code>JSON.stringify(obj)</code> → JSON</td><td><code>JSON.parse(text)</code> → object</td></tr>
+    </tbody>
+  </table></div>
+  <div class="where2" style="margin-top:22px">
+    <div class="side-note"><h3>express.json() kya karta hai</h3><p>Request aayi, header <code>Content-Type: application/json</code> hai → body ka text padha → <code>JSON.parse</code> → <code>req.body</code> mein object.</p><p style="margin:0">Header JSON nahi (jaise Postman mein "Text" chuna) → body chhoota bhi nahi, <code>req.body</code> khaali <code>{}</code> rehta hai.</p></div>
+    <div class="side-note"><h3>res.json() kya karta hai</h3><p>Tumhara object → <code>JSON.stringify</code> → header <code>Content-Type: application/json; charset=utf-8</code> lagata hai → bhej deta hai.</p><p style="margin:0"><code>res.send('Namaste')</code> string bhejta hai to header <code>text/html</code> hota hai. API mein hamesha <code>res.json()</code>.</p></div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<section class="wrap sec" aria-labelledby="misTitle">
+  <h2 id="misTitle">Common galtiyan</h2>
+  <p class="sec-lede">Har error asli hai — Node v22 + Express 4 pe chala ke liya.</p>
+  <ol class="mistakes" id="mistakes"></ol>
+</section>
+
+<hr class="rule">
+
+<section class="wrap sec" aria-labelledby="pracTitle">
+  <h2 id="pracTitle">Ab tumhari baari</h2>
+  <p class="sec-lede">Apne <code>practice/</code> folder mein khud type karo. Tick karte jao — progress isi browser mein save rahegi.</p>
+  <ol class="task-list" id="practice"></ol>
+</section>
+
+<hr class="rule">
+
+<section class="wrap sec" aria-labelledby="quizTitle">
+  <h2 id="quizTitle">Khud ko test karo</h2>
+  <div class="quiz" id="quiz"></div>
+  <div style="display:flex;gap:12px;align-items:center;margin-top:16px;flex-wrap:wrap"><div class="score" id="score"></div><button class="btn small" id="qReset" type="button">Quiz dobara karo</button></div>
+</section>
+
+<footer class="wrap">
+  <p>Agla part — <b>0C. Modules aur Errors</b>: <code>require</code> aur <code>module.exports</code> se files kaise judti hain, <code>import/export</code> se farak, aur <code>throw new Error()</code> se lekar <code>errorHandler</code> tak error ka poora raasta.</p>
+  <p class="credit">Banaya: <b>Dipanshu Rajput</b> · Node.js backend seekhne ki series (Hinglish)</p>
+</footer>
+
+<script type="text/plain" id="f-d">// practice/destructure.js
+// Postman se aayi body, express.json() ke baad, aisi dikhti hai:
+const body = {
+  name: 'Aman',
+  email: 'aman@gmail.com',
+  password: 'aman123',
+  role: 'admin'
+};
+
+// Purana tareeka: ek-ek karke
+const oldName = body.name;
+console.log(oldName);
+
+// Destructuring: ek line mein teen variable
+const { name, email, password } = body;
+console.log(name, email, password);
+
+// Naya naam aur default value
+const { name: userName, city = 'Ghaziabad' } = body;
+console.log(userName, city);
+
+// Jo key hai hi nahi → undefined
+const { phone } = body;
+console.log(phone);</script>
+<script type="text/plain" id="f-s">// practice/spread.js
+const ticket = { from: 'Ghaziabad', to: 'Lucknow', class: 'SL' };
+
+// Copy banao, aur ek cheez badlo
+const upgraded = { ...ticket, class: '3A' };
+console.log(ticket);
+console.log(upgraded);
+
+// Order zaroori hai: baad wala jeetta hai
+const oops = { class: '3A', ...ticket };
+console.log(oops.class);
+
+// Arrays mein bhi chalta hai
+const morning = ['Shatabdi', 'Rajdhani'];
+const evening = ['Duronto'];
+console.log([...morning, ...evening]);
+
+// Rest: password nikaalo, baaki sab ek object mein
+const user = { name: 'Aman', email: 'aman@gmail.com', password: 'aman123' };
+const { password, ...safeUser } = user;
+console.log(safeUser);</script>
+<script type="text/plain" id="f-a">// practice/arrays.js
+const products = [
+  { _id: 'p1', name: 'Wireless Earbuds', price: 1999, category: 'audio', inStock: true },
+  { _id: 'p2', name: 'Budget Phone', price: 12999, category: 'mobile', inStock: true },
+  { _id: 'p3', name: 'Phone Cover', price: 299, category: 'mobile', inStock: false },
+];
+
+// map: har item ko badlo → naya array, length wahi
+const names = products.map((p) => p.name);
+console.log(names);
+
+// filter: sirf woh jo shart pe khare utre → array
+const mobiles = products.filter((p) => p.category === 'mobile');
+console.log(mobiles.length);
+
+// find: pehla jo mile → ek item (array nahi)
+const earbuds = products.find((p) => p._id === 'p1');
+console.log(earbuds.name);
+
+// find mein kuch na mile → undefined
+const missing = products.find((p) => p._id === 'p9');
+console.log(missing);
+
+// Chain: stock wale products, sirf naam aur price
+const list = products
+  .filter((p) => p.inStock)
+  .map((p) => ({ name: p.name, price: p.price }));
+console.log(list);</script>
+<script type="text/plain" id="f-j">// practice/json.js
+const order = {
+  id: 101,
+  item: 'Wireless Earbuds',
+  price: 1999,
+  paid: true,
+  coupon: null,
+  note: undefined,
+  createdAt: new Date('2026-12-02T10:00:00.000Z'),
+  greet() { return 'hi'; }
+};
+
+// Object → JSON text
+const text = JSON.stringify(order);
+console.log(text);
+console.log(typeof text);
+
+// JSON text → wapas object
+const back = JSON.parse(text);
+console.log(back.price + 1);
+console.log(typeof back.createdAt);
+
+// Sundar print: 2 space ke saath
+console.log(JSON.stringify({ status: 'OK' }, null, 2));</script>
+<script type="text/plain" id="f-js">// practice/json-server.js
+const express = require('express');
+const app = express();
+
+app.use(express.json());
+
+app.post('/echo', (req, res) => {
+  console.log('req.body:', req.body, '| typeof:', typeof req.body);
+  res.status(201).json({ got: req.body, total: req.body.qty * 1999 });
+});
+
+app.get('/text', (req, res) => {
+  res.send('Namaste');
+});
+
+app.listen(5000, () => {
+  console.log('JSON server port 5000 pe chal raha hai');
+});</script>
+<script type="text/plain" id="f-app">// src/app.js
+const express = require('express');
+const cors = require('cors');
+const morgan = require('morgan');
+const { notFound, errorHandler } = require('./middlewares/errorMiddleware');
+
+const app = express();
+
+app.use(cors());
+app.use(express.json());
+app.use(morgan('dev'));
+
+// Routes
+app.get('/health', (req, res) => res.status(200).json({ status: 'OK' }));
+app.use('/api/auth', require('./routes/authRoutes'));
+app.use('/api/users', require('./routes/userRoutes'));
+app.use('/api/products', require('./routes/productRoutes'));
+
+// Error Middlewares must go LAST!
+app.use(notFound);
+app.use(errorHandler);
+
+module.exports = app;</script>
+<script type="text/plain" id="f-auth">// src/controllers/authController.js
+const asyncHandler = require('express-async-handler');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const User = require('../models/userModel');
+
+// Token banane ka helper
+const generateToken = (id) => {
+  return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: '7d' });
+};
+
+// POST /api/auth/register
+const register = asyncHandler(async (req, res) => {
+  const { name, email, password } = req.body;
+
+  if (!name || !email || !password) {
+    res.status(400);
+    throw new Error('Please provide name, email and password');
+  }
+
+  if (password.length < 6) {
+    res.status(400);
+    throw new Error('Password must be at least 6 characters');
+  }
+
+  const userExists = await User.findOne({ email });
+  if (userExists) {
+    res.status(400);
+    throw new Error('User already exists');
+  }
+
+  const salt = await bcrypt.genSalt(10);
+  const hashedPassword = await bcrypt.hash(password, salt);
+
+  const user = await User.create({ name, email, password: hashedPassword });
+
+  res.status(201).json({
+    _id: user._id,
+    name: user.name,
+    email: user.email,
+    token: generateToken(user._id),
+  });
+});
+
+// POST /api/auth/login
+const login = asyncHandler(async (req, res) => {
+  const { email, password } = req.body;
+
+  if (!email || !password) {
+    res.status(400);
+    throw new Error('Please provide email and password');
+  }
+
+  const user = await User.findOne({ email }).select('+password');
+
+  if (user && (await bcrypt.compare(password, user.password))) {
+    res.status(200).json({
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+      token: generateToken(user._id),
+    });
+  } else {
+    res.status(401);
+    throw new Error('Invalid email or password');
+  }
+});
+
+// GET /api/auth/me  (protected)
+const getMe = asyncHandler(async (req, res) => {
+  res.status(200).json(req.user);
+});
+
+module.exports = { register, login, getMe };</script>
+<script type="text/plain" id="f-pc">// src/controllers/productController.js
+const asyncHandler = require('express-async-handler');
+const Product = require('../models/productModel');
+
+// GET /api/products   (sab ke products, seller ke naam ke saath)
+const getProducts = asyncHandler(async (req, res) => {
+  const products = await Product.find().populate('user', 'name email');
+  res.status(200).json(products);
+});
+
+// GET /api/products/mine   (protected — sirf mere products)
+const getMyProducts = asyncHandler(async (req, res) => {
+  const products = await Product.find({ user: req.user._id });
+  res.status(200).json(products);
+});
+
+// GET /api/products/:id
+const getProduct = asyncHandler(async (req, res) => {
+  const product = await Product.findById(req.params.id).populate('user', 'name email');
+
+  if (!product) {
+    res.status(404);
+    throw new Error('Product not found');
+  }
+
+  res.status(200).json(product);
+});
+
+// POST /api/products   (protected)
+const createProduct = asyncHandler(async (req, res) => {
+  const { name, price, category, inStock } = req.body;
+
+  if (!name || price === undefined) {
+    res.status(400);
+    throw new Error('Please provide name and price');
+  }
+
+  const product = await Product.create({
+    user: req.user._id,
+    name, price, category, inStock,
+  });
+  res.status(201).json(product);
+});
+
+// PUT /api/products/:id   (protected — sirf malik)
+const updateProduct = asyncHandler(async (req, res) => {
+  const product = await Product.findById(req.params.id);
+
+  if (!product) {
+    res.status(404);
+    throw new Error('Product not found');
+  }
+
+  if (product.user.toString() !== req.user._id.toString()) {
+    res.status(403);
+    throw new Error('Not allowed to change this product');
+  }
+
+  const { name, price, category, inStock } = req.body;
+  const updated = await Product.findByIdAndUpdate(
+    req.params.id,
+    { name, price, category, inStock },
+    { new: true, runValidators: true }
+  );
+
+  res.status(200).json(updated);
+});
+
+// DELETE /api/products/:id   (protected — sirf malik)
+const deleteProduct = asyncHandler(async (req, res) => {
+  const product = await Product.findById(req.params.id);
+
+  if (!product) {
+    res.status(404);
+    throw new Error('Product not found');
+  }
+
+  if (product.user.toString() !== req.user._id.toString()) {
+    res.status(403);
+    throw new Error('Not allowed to change this product');
+  }
+
+  await product.deleteOne();
+  res.status(200).json({ message: 'Product deleted', id: req.params.id });
+});
+
+module.exports = { getProducts, getMyProducts, getProduct, createProduct, updateProduct, deleteProduct };</script>
+<script type="text/plain" id="o-bj"><!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Error</title>
+</head>
+<body>
+<pre>SyntaxError: Expected double-quoted property name in JSON at position 26 (line 1 column 27)<br> &nbsp; &nbsp;at JSON.parse (&lt;anonymous&gt;)<br> &nbsp; &nbsp;at parse (/home/aman/my-node-app/node_modules/body-parser/lib/types/json.js:96:19)<br> &nbsp; &nbsp;at /home/aman/my-node-app/node_modules/body-parser/lib/read.js:146:18<br> &nbsp; &nbsp;at AsyncResource.runInAsyncScope (node:async_hooks:214:14)<br> &nbsp; &nbsp;at invokeCallback (/home/aman/my-node-app/node_modules/raw-body/index.js:238:16)<br> &nbsp; &nbsp;at done (/home/aman/my-node-app/node_modules/raw-body/index.js:227:7)<br> &nbsp; &nbsp;at IncomingMessage.onEnd (/home/aman/my-node-app/node_modules/raw-body/index.js:287:7)<br> &nbsp; &nbsp;at IncomingMessage.emit (node:events:519:28)<br> &nbsp; &nbsp;at endReadableNT (node:internal/streams/readable:1698:12)<br> &nbsp; &nbsp;at process.processTicksAndRejections (node:internal/process/task_queues:89:21)</pre>
+</body>
+</html>
+</script>
+<script type="text/plain" id="o-bjlog">SyntaxError: Expected double-quoted property name in JSON at position 26 (line 1 column 27)
+    at JSON.parse (<anonymous>)
+    at parse (/home/aman/my-node-app/node_modules/body-parser/lib/types/json.js:96:19)
+    at /home/aman/my-node-app/node_modules/body-parser/lib/read.js:146:18
+    at AsyncResource.runInAsyncScope (node:async_hooks:214:14)
+    at invokeCallback (/home/aman/my-node-app/node_modules/raw-body/index.js:238:16)
+    at done (/home/aman/my-node-app/node_modules/raw-body/index.js:227:7)
+    at IncomingMessage.onEnd (/home/aman/my-node-app/node_modules/raw-body/index.js:287:7)
+    at IncomingMessage.emit (node:events:519:28)
+    at endReadableNT (node:internal/streams/readable:1698:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:89:21)
+</script>
+
+<script>
+(function(){
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const R = (a,b) => { const o=[]; for(let i=a;i<=b;i++) o.push(i); return o; };
+const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const TAGS = {
+  start:["Shuruaat","#86A8FF"], req:["require — file load","#B596F5"], def:["Sirf define hua","#A3ABBD"],
+  call:["Function call","#86A8FF"], reg:["List mein register","#3CC2AC"], mw:["Middleware","#E5B64A"],
+  skip:["Skip","#A3ABBD"], match:["Match","#46B87A"], db:["Database","#3CC2AC"], res:["Response gaya","#46B87A"],
+  err:["Error","#F06A5E"], log:["Terminal log","#86A8FF"], cfg:["Config","#B596F5"], done:["Poora hua","#46B87A"],
+  inreq:["Request aayi","#86A8FF"], check:["Check","#E5B64A"], exp:["Export","#B596F5"], sec:["Security","#F06A5E"],
+  cloud:["Cloud","#86A8FF"], git:["Git","#E5B64A"], wait:["Intezaar","#E5B64A"]
+};
+function buildFiles(map){ Object.keys(map).forEach(k => { map[k].lines = document.getElementById(map[k].id).textContent.split("\n"); }); return map; }
+function quizSetup(QUIZ){
+  let answers = {};
+  function build(){
+    answers = {};
+    $("quiz").innerHTML = QUIZ.map((q,qi) =>
+      '<div class="q" data-q="'+qi+'"><h3>'+(qi+1)+'. '+esc(q[0])+'</h3><div class="q-opts">'+
+      q[1].map((o,oi) => '<button type="button" class="q-opt" data-o="'+oi+'">'+esc(o)+'</button>').join("")+
+      '</div><p class="q-why" hidden></p></div>').join("");
+    upd();
+  }
+  function upd(){
+    const d = Object.keys(answers).length, r = Object.values(answers).filter(Boolean).length;
+    $("score").textContent = d === 0 ? "Score: abhi shuru karo" : "Score: " + r + " / " + QUIZ.length + (d === QUIZ.length ? (r === QUIZ.length ? " — ekdum pakka!" : r >= 3 ? " — badhiya, thoda revise" : " — simulator ek baar aur chalao") : "");
+  }
+  $("quiz").addEventListener("click", e => {
+    const b = e.target.closest(".q-opt"); if(!b) return;
+    const box = b.closest(".q"), qi = +box.dataset.q, oi = +b.dataset.o, q = QUIZ[qi];
+    if(qi in answers) return;
+    answers[qi] = oi === q[2];
+    box.querySelectorAll(".q-opt").forEach((x,i) => { x.disabled = true; if(i === q[2]) x.classList.add("right"); else if(i === oi) x.classList.add("wrong"); });
+    const why = box.querySelector(".q-why");
+    why.innerHTML = (answers[qi] ? "<b>Sahi!</b> " : "<b>Nahi, sahi jawab hara wala hai.</b> ") + esc(q[3]);
+    why.hidden = false; upd();
+  });
+  $("qReset").addEventListener("click", build);
+  build();
+}
+function mistakesSetup(MIST){
+  $("mistakes").innerHTML = MIST.map(m =>
+    '<li class="mistake"><div><h3>'+esc(m[0])+'</h3><p>'+esc(m[1])+'</p>'+(m[2]?'<span class="errmsg">'+esc(m[2])+'</span>':'')+'</div>'+
+    '<div class="pair"><pre class="bad">'+m[3].split("\n").map(l=>hl(l,"js")).join("\n")+'</pre><pre class="good">'+m[4].split("\n").map(l=>hl(l,"js")).join("\n")+'</pre></div></li>').join("");
+}
+function checklistSetup(id, key, items){
+  let st = {}; try { st = JSON.parse(localStorage.getItem(key) || "{}") || {}; } catch(e){ st = {}; }
+  const el = $(id);
+  el.innerHTML = items.map((t,i) => '<li><label><input type="checkbox" data-i="'+i+'"'+(st[i]?" checked":"")+'><span>'+t+'</span></label></li>').join("");
+  el.addEventListener("change", e => { const c = e.target.closest("input"); if(!c) return; st[c.dataset.i] = c.checked; try { localStorage.setItem(key, JSON.stringify(st)); } catch(err){} });
+}
+const FILES = buildFiles({
+  "practice/destructure.js": {id:"f-d", lang:"js"},
+  "practice/spread.js": {id:"f-s", lang:"js"},
+  "practice/arrays.js": {id:"f-a", lang:"js"},
+  "practice/json.js": {id:"f-j", lang:"js"},
+  "practice/json-server.js": {id:"f-js", lang:"js"},
+  "src/app.js": {id:"f-app", lang:"js"},
+  "src/controllers/authController.js": {id:"f-auth", lang:"js"},
+  "src/controllers/productController.js": {id:"f-pc", lang:"js"}
+});
+const TREE = [
+  {name:"my-node-app/", d:0},
+  {key:"x0", name:"server.js", d:1},
+  {name:"practice/", d:1},
+  {key:"x5", name:"(0A wali files …)", d:2},
+  {key:"practice/destructure.js", name:"destructure.js", d:2, isNew:true},
+  {key:"practice/spread.js", name:"spread.js", d:2, isNew:true},
+  {key:"practice/arrays.js", name:"arrays.js", d:2, isNew:true},
+  {key:"practice/json.js", name:"json.js", d:2, isNew:true},
+  {key:"practice/json-server.js", name:"json-server.js", d:2, isNew:true},
+  {name:"src/", d:1},
+  {key:"src/app.js", name:"app.js", d:2},
+  {name:"controllers/", d:2},
+  {key:"src/controllers/authController.js", name:"authController.js", d:3},
+  {key:"src/controllers/productController.js", name:"productController.js", d:3},
+  {key:"x1", name:"userController.js", d:3},
+  {key:"x2", name:"middlewares/ …", d:2},
+  {key:"x3", name:"models/ …", d:2},
+  {key:"x4", name:"routes/ …", d:2}
+];
+const EXT = [{key:"term", name:"⌨️ Terminal"},{key:"client", name:"📮 Postman / Client"},{key:"lib", name:"📦 Express ke andar"}];
+const BADJSON_HTML = document.getElementById("o-bj").textContent.replace(/\n+$/,"");
+const BADJSON_LOG = document.getElementById("o-bjlog").textContent.replace(/\n+$/,"");
+const NOFILE = "Is practice file mein koi client nahi — saara output terminal mein hai.";
+const ECHO_RES = '{\n  "got": {\n    "item": "Wireless Earbuds",\n    "qty": 2\n  },\n  "total": 3998\n}';
+
+const SCN = [
+/* ===== 1. Destructuring ===== */
+{ id:"des", emoji:"📦", name:"Destructuring", sub:"{ name, email } = req.body",
+  intro:"Register ke waqt Postman se jo body aati hai, express.json() use object bana deta hai. Uss object se cheezein nikaalne ka chhota tareeka hai destructuring — tumhare har controller ki pehli line.",
+  pre:[], respEmpty:NOFILE,
+  steps:[
+  {x:{g:"term",icon:"⌨️",title:"Terminal",body:"$ node practice/destructure.js"}, k:"start", t:"File chalao", d:"", s:["node practice/destructure.js"], o:"$ node practice/destructure.js"},
+  {f:"practice/destructure.js", l:R(3,8), k:"def", t:"Ek object — jaisa req.body hota hai",
+   d:"<b>Object</b> = key aur value ke jode. <code>name</code> key hai, <code>'Aman'</code> uski value. Jaise ticket pe likha hota hai: Naam — Aman, Coach — S4.<br><br>Ye bilkul waisa hi hai jaisa Aman ke register karne pe <code>req.body</code> banta hai. Bas yahan <code>role: 'admin'</code> bhi hai — kisi ne chaalaki se daala."},
+  {f:"practice/destructure.js", l:[11,12], k:"call", t:"Purana tareeka: body.name", d:"Dot (<code>.</code>) se ek key ki value nikaali. Teen cheezein chahiye to teen lines likhni padengi.", o:"Aman"},
+  {f:"practice/destructure.js", l:[15,16], k:"call", t:"Destructuring: ek line, teen variable",
+   d:"<code>const { name, email, password } = body</code> — matlab: \"body mein se <code>name</code>, <code>email</code>, <code>password</code> naam ki keys nikaalo aur <b>usi naam</b> ke variable bana do.\"<br><br><code>{ }</code> yahan <b>left side</b> mein hai, isliye object banana nahi, <b>kholna</b> hai.", s:["node practice/destructure.js"], o:"Aman aman@gmail.com aman123"},
+  {f:"src/controllers/authController.js", l:[14], k:"sec", t:"Tumhare register mein bilkul yahi line",
+   d:"<code>const { name, email, password } = req.body;</code><br><br>Aur dekho — <code>role</code> nahi nikaala. To client ne <code>role: 'admin'</code> bheja bhi, to woh <b>yahin chhoot gaya</b>, kabhi database tak nahi jaayega. Destructuring sirf saaf code nahi, <b>safety</b> bhi hai. Part 5 mein product ke <code>user</code> field ke saath yahi kiya tha."},
+  {f:"practice/destructure.js", l:[19,20], k:"call", t:"Naya naam, aur default value",
+   d:"<code>name: userName</code> — key <code>name</code> nikaalo, par variable ka naam <code>userName</code> rakho.<br><code>city = 'Ghaziabad'</code> — body mein <code>city</code> hai hi nahi, to default <code>'Ghaziabad'</code> lag gaya.", o:"Aman Ghaziabad"},
+  {f:"practice/destructure.js", l:[23,24], k:"check", t:"Jo key nahi hai → undefined",
+   d:"<code>phone</code> naam ki key nahi hai, to error nahi aata — bas <code>undefined</code> milta hai. Isi liye controllers mein <code>if (!name || !email || !password)</code> wala check zaroori hai.", o:"undefined"},
+  {x:{g:"term",icon:"🧭",title:"Yaad rakho",body:"const { a, b } = obj   → obj se a aur b nikaalo\nconst { a: x } = obj   → a nikaalo, naam x rakho\nconst { a = 5 } = obj  → a na ho to 5\nJo key nahi hai       → undefined (error nahi)",cls:"ok"}, k:"done", t:"Destructuring ke 4 niyam", d:"", s:["(program khatam)"]}
+  ]},
+
+/* ===== 2. Spread ===== */
+{ id:"spr", emoji:"✨", name:"Spread aur rest", sub:"... teen dot",
+  intro:"Teen dot ... do kaam karte hain. Object ya array ke ANDAR likho to spread (sab bikher do). Destructuring mein likho to rest (baaki sab sameto). Ticket upgrade ki misaal se dekhte hain.",
+  pre:[], respEmpty:NOFILE,
+  steps:[
+  {x:{g:"term",icon:"⌨️",title:"Terminal",body:"$ node practice/spread.js"}, k:"start", t:"File chalao", d:"", s:["node practice/spread.js"], o:"$ node practice/spread.js"},
+  {f:"practice/spread.js", l:[2], k:"def", t:"Ek SL ka ticket", d:"Ghaziabad se Lucknow, Sleeper class."},
+  {f:"practice/spread.js", l:[5], k:"call", t:"{ ...ticket, class: '3A' } — copy + badlaav",
+   d:"<code>...ticket</code> ne ticket ki saari keys naye object mein <b>bikher</b> di. Phir <code>class: '3A'</code> aaya aur purani class ke upar likh gaya.<br><br>Ek <b>naya</b> object bana. Purana ticket chhua bhi nahi gaya."},
+  {f:"practice/spread.js", l:[6,7], k:"check", t:"Purana wahi, naya upgraded", d:"Purana <code>SL</code> hi raha, naya <code>3A</code>. Copy karke badalna zyada safe hai — koi aur jagah purana ticket use ho rahi ho to woh nahi bigdega.", o:"{ from: 'Ghaziabad', to: 'Lucknow', class: 'SL' }\n{ from: 'Ghaziabad', to: 'Lucknow', class: '3A' }"},
+  {f:"practice/spread.js", l:[10,11], k:"err", t:"Order ulta → upgrade gayab",
+   d:"Yahan <code>class: '3A'</code> pehle aaya, phir <code>...ticket</code> ne apni <code>class: 'SL'</code> uske upar likh di. <b>Baad wala jeetta hai.</b> Isliye badlaav hamesha spread ke <b>baad</b> likho.", o:"SL"},
+  {f:"practice/spread.js", l:[14,15,16], k:"call", t:"Arrays ko jodna", d:"<code>[...morning, ...evening]</code> — dono arrays ke items ek naye array mein.", o:"[ 'Shatabdi', 'Rajdhani', 'Duronto' ]"},
+  {f:"practice/spread.js", l:[19,20,21], k:"sec", t:"Rest: password alag, baaki sab safeUser mein",
+   d:"Destructuring ke andar <code>...safeUser</code> = \"jo bacha, sab isme sameto.\" <code>password</code> alag variable mein gaya, aur <code>safeUser</code> mein bina password ka user.<br><br>Client ko user bhejna ho to aise password hata sakte ho. (Tumhare project mein ye kaam <code>select: false</code> karta hai — Part 3.)", o:"{ name: 'Aman', email: 'aman@gmail.com' }"},
+  {x:{g:"term",icon:"🧭",title:"Ek nazar mein",body:"{ ...obj, key: naya }  → copy + badlaav (spread)\n[...a, ...b]           → arrays jodo (spread)\nconst { x, ...baaki } = obj → x alag, baaki ek object (rest)",cls:"ok"}, k:"done", t:"Teen dot, do kaam", d:"", s:["(program khatam)"]}
+  ]},
+
+/* ===== 3. map / filter / find ===== */
+{ id:"arr", emoji:"🧺", name:"map, filter, find", sub:"array ke 3 auzaar",
+  intro:"Database se products ka array aaya. Ab kisi ko sirf naam chahiye, kisi ko sirf mobile, kisi ko ek khaas product. Teen method, teeno callback lete hain.",
+  pre:[], respEmpty:NOFILE,
+  steps:[
+  {x:{g:"term",icon:"⌨️",title:"Terminal",body:"$ node practice/arrays.js"}, k:"start", t:"File chalao", d:"", s:["node practice/arrays.js"], o:"$ node practice/arrays.js"},
+  {f:"practice/arrays.js", l:R(2,6), k:"def", t:"Teen products ka array",
+   d:"<b>Array</b> = list, <code>[ ]</code> mein. Har item ek product object hai. <code>Product.find()</code> bhi tumhe aisa hi array deta hai (bas asli <code>_id</code> ke saath)."},
+  {f:"practice/arrays.js", l:[9,10], k:"call", t:"map — har item badlo",
+   d:"<code>products.map((p) =&gt; p.name)</code> — map har product pe tumhara arrow chalata hai, aur jo arrow lautaye usse <b>naya array</b> banata hai. 3 andar, 3 bahar.", s:["node practice/arrays.js","products.map(callback)","(p) => p.name   × 3 baar"], o:"[ 'Wireless Earbuds', 'Budget Phone', 'Phone Cover' ]"},
+  {f:"practice/arrays.js", l:[13,14], k:"call", t:"filter — shart pe chuno",
+   d:"Arrow <code>true</code> lautaye to item rakho, <code>false</code> to chhodo. Do mobile mile.", s:["node practice/arrays.js","products.filter(callback)"], o:"2"},
+  {f:"practice/arrays.js", l:[17,18], k:"call", t:"find — pehla jo mile, ek item",
+   d:"<code>find</code> <b>array nahi</b>, seedha ek object lautata hai. Isliye <code>earbuds.name</code> seedha chal gaya. Pehla match milte hi find ruk jaata hai.", s:["node practice/arrays.js","products.find(callback)"], o:"Wireless Earbuds"},
+  {f:"practice/arrays.js", l:[21,22], k:"check", t:"find mein na mila → undefined",
+   d:"<code>p9</code> nahi hai to <code>undefined</code>. Ab agar <code>missing.name</code> likhte to crash: <code>Cannot read properties of undefined</code>. Isliye find ke baad hamesha check karo — bilkul <code>findById</code> ke baad <code>if (!product)</code> jaisa.", o:"undefined"},
+  {f:"practice/arrays.js", l:R(25,28), k:"call", t:"Chain: pehle filter, phir map",
+   d:"<code>filter</code> ne array lautaya, to uspe seedha <code>.map</code> laga sakte ho. Stock wale 2 products bache, aur map ne har ek ka chhota object banaya — <code>({ … })</code> wale bracket yaad hain na? (Part 0A)", o:"[\n  { name: 'Wireless Earbuds', price: 1999 },\n  { name: 'Budget Phone', price: 12999 }\n]"},
+  {x:{g:"term",icon:"🧭",title:"Yaad rakho",body:"map    → sab badlo      → array (same length)\nfilter → kuch chuno     → array (ya [])\nfind   → ek dhoondho    → item (ya undefined)",cls:"ok"}, k:"done", t:"Teen auzaar", d:"Neeche table mein yahi detail mein hai.", s:["(program khatam)"]}
+  ]},
+
+/* ===== 4. JSON ===== */
+{ id:"json", emoji:"📄", name:"JSON kya hai", sub:"stringify / parse",
+  intro:"Network pe object nahi ja sakta, sirf text jaata hai. JSON wahi text hai. Dekho object JSON banne pe kya rehta hai aur kya gayab ho jaata hai.",
+  pre:[], respEmpty:NOFILE,
+  steps:[
+  {x:{g:"term",icon:"⌨️",title:"Terminal",body:"$ node practice/json.js"}, k:"start", t:"File chalao", d:"", s:["node practice/json.js"], o:"$ node practice/json.js"},
+  {f:"practice/json.js", l:R(2,11), k:"def", t:"Ek order — har tarah ki value",
+   d:"Number, string, boolean, <code>null</code>, <code>undefined</code>, Date aur ek function. Dekhte hain JSON mein kaun bachta hai."},
+  {f:"practice/json.js", l:[14,15], k:"call", t:"JSON.stringify — object se text",
+   d:"Output dhyaan se dekho:<br>• <code>note</code> (undefined) aur <code>greet</code> (function) <b>gayab</b><br>• <code>coupon: null</code> bacha<br>• <code>createdAt</code> Date se <b>string</b> ban gaya<br>• Har key <b>double quotes</b> mein", o:'{"id":101,"item":"Wireless Earbuds","price":1999,"paid":true,"coupon":null,"createdAt":"2026-12-02T10:00:00.000Z"}'},
+  {f:"practice/json.js", l:[16], k:"check", t:"typeof → string", d:"JSON ek <b>string</b> hai. Isliye <code>text.price</code> kaam nahi karega — pehle wapas object banana padega.", o:"string"},
+  {f:"practice/json.js", l:[19,20], k:"call", t:"JSON.parse — text se wapas object", d:"Ab <code>back.price</code> number hai, to <code>+ 1</code> se <code>2000</code>. <code>express.json()</code> andar se yahi karta hai.", o:"2000"},
+  {f:"practice/json.js", l:[21], k:"check", t:"Date wapas Date nahi bani!",
+   d:"<code>createdAt</code> ab bhi <b>string</b> hai. JSON ke paas Date ka koi type nahi. Isliye Postman mein <code>createdAt</code> hamesha <code>\"2026-…Z\"</code> jaisi string dikhti hai.", o:"string"},
+  {f:"practice/json.js", l:[24], k:"call", t:"Sundar print: null, 2", d:"Teesra argument <code>2</code> = har level pe 2 space. Postman ye kaam khud karta hai, isliye wahan JSON sundar dikhta hai.", o:'{\n  "status": "OK"\n}'},
+  {x:{g:"term",icon:"🧭",title:"Yaad rakho",body:"JSON.stringify(obj)  → object se text (bhejne ke liye)\nJSON.parse(text)     → text se object (padhne ke liye)\nfunction, undefined → gayab\nDate                → string",cls:"ok"}, k:"done", t:"JSON = text", d:"", s:["(program khatam)"]}
+  ]},
+
+/* ===== 5. JSON server ===== */
+{ id:"srv", emoji:"🔁", name:"req.body aur res.json", sub:"asli request",
+  intro:"Ab ek chhota server jo JSON leta hai aur JSON lautata hai. Teen request bhejenge: sahi JSON, galat header, aur toota JSON. Saare jawab asli hain.",
+  pre:[], respEmpty:"Abhi koi request nahi aayi.",
+  steps:[
+  {x:{g:"term",icon:"⌨️",title:"Terminal",body:"$ node practice/json-server.js"}, k:"start", t:"Server chalao", d:"", s:["node practice/json-server.js"], o:"$ node practice/json-server.js"},
+  {f:"practice/json-server.js", l:[5], k:"reg", t:"express.json() — body ka translator",
+   d:"Har request pe ye middleware dekhega: header <code>Content-Type: application/json</code> hai? Haan → body ka text <code>JSON.parse</code> karke <code>req.body</code> mein rakh dega. Tumhare <code>app.js</code> ki line 10 bhi yahi hai."},
+  {f:"practice/json-server.js", l:[16,17,18], k:"log", t:"Server ready", d:"", o:"JSON server port 5000 pe chal raha hai"},
+  {x:{g:"client",icon:"📮",title:"Postman — Body → raw → JSON",body:'POST http://localhost:5000/echo\nContent-Type: application/json\n\n{"item":"Wireless Earbuds","qty":2}'}, k:"inreq", t:"Sahi JSON bheja", d:"Postman mein Body → <b>raw</b> → <b>JSON</b> chuno — tab Postman ye header khud lagata hai.", s:["Express (request aayi)"]},
+  {f:"practice/json-server.js", l:[8], k:"log", t:"req.body ab object hai",
+   d:"<code>typeof</code> → <code>object</code>. Text tha, express.json() ne object bana diya. Ab <code>req.body.qty</code> seedha number <code>2</code> hai.", s:["Express","express.json()","(req, res) => { … }  /echo"], o:"req.body: { item: 'Wireless Earbuds', qty: 2 } | typeof: object"},
+  {f:"practice/json-server.js", l:[9], k:"res", t:"res.status(201).json(…)",
+   d:"<code>res.json()</code> ne object ko JSON text banaya aur header lagaya: <code>Content-Type: application/json; charset=utf-8</code>. 201 = \"Created\" (Part 9 mein saare codes).", r:{c:201,t:"Created",b:ECHO_RES}},
+  {x:{g:"client",icon:"📮",title:"Postman — Body → raw → Text",body:'POST http://localhost:5000/echo\nContent-Type: text/plain\n\n{"item":"Earbuds","qty":2}',cls:"bad"}, k:"inreq", t:"Wahi data, par header Text", d:"Postman mein dropdown <b>Text</b> pe reh gaya. Data dikhne mein JSON hai, par header kehta hai plain text.", s:["Express (request aayi)"]},
+  {f:"practice/json-server.js", l:[8,9], k:"err", t:"req.body khaali {} — koi error nahi!",
+   d:"express.json() ne header dekha, JSON nahi tha, to body ko <b>chhua hi nahi</b>. <code>req.body</code> = <code>{}</code>. <code>qty</code> undefined → <code>undefined * 1999</code> = <code>NaN</code>, aur JSON mein NaN <code>null</code> ban jaata hai.<br><br>Asli project mein yahi galti \"Please provide name, email and password\" (400) dilwati hai, jabki tumne sab bheja tha.", o:"req.body: {} | typeof: object", r:{c:201,t:"Created",b:'{\n  "got": {},\n  "total": null\n}'}},
+  {x:{g:"client",icon:"📮",title:"Postman — toota JSON",body:'POST http://localhost:5000/echo\nContent-Type: application/json\n\n{"item":"Earbuds","qty":2,}   ← aakhri comma',cls:"bad"}, k:"inreq", t:"JSON mein aakhri comma", d:"JavaScript object mein aakhri comma chalta hai, <b>JSON mein nahi</b>.", s:["Express (request aayi)"]},
+  {x:{g:"lib",icon:"💥",title:"express.json() → JSON.parse fail",body:"SyntaxError: Expected double-quoted property name\nin JSON at position 26 (line 1 column 27)\n\n→ Express ne khud 400 bhej diya\n→ tumhara /echo function chala hi nahi",cls:"bad"}, k:"err", t:"400 — tumhare code tak pahuncha hi nahi",
+   d:"Position 26 pe <code>}</code> hai, jahan JSON ko agli key chahiye thi. Express ne <b>400 Bad Request</b> bheja. Terminal mein poora stack aaya — usme tumhari ek bhi file nahi, sirf <code>body-parser</code>. Matlab galti client ki body mein hai.", s:["Express","express.json()  → next(err)"],
+   o:BADJSON_LOG, r:{c:400,t:"Bad Request",b:BADJSON_HTML}},
+  {f:"src/controllers/productController.js", l:[31,42], k:"done", t:"Tumhara createProduct — poora safar",
+   d:"Line 31: JSON body → <code>req.body</code> → destructuring.<br>Line 42: naya product (Mongoose document) → <code>res.json()</code> → JSON. Mongoose document ka <code>_id</code> aur Date bhi isi tarah string ban ke jaate hain.", s:["(request khatam)"]}
+  ]}
+];
+
+/* ---------- Highlighter ---------- */
+const TOK = /(\/\/.*$|\/\*.*?\*\/)|(`(?:[^`\\]|\\.)*`|'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")|\b(const|let|async|await|require|return|if|try|catch|new|true|false|null|module|exports|function|typeof|throw)\b|\b(\d+)\b/g;
+function hl(line, lang){
+  if(lang === "env"){
+    const i = line.indexOf("=");
+    if(i < 0) return esc(line);
+    return '<span class="t-key">'+esc(line.slice(0,i))+'</span>='+'<span class="t-s">'+esc(line.slice(i+1))+'</span>';
+  }
+  let out = "", last = 0, m;
+  TOK.lastIndex = 0;
+  while((m = TOK.exec(line))){
+    out += esc(line.slice(last, m.index));
+    const cls = m[1] ? "c" : m[2] ? "s" : m[3] ? "k" : "n";
+    out += '<span class="t-'+cls+'">'+esc(m[0])+'</span>';
+    last = TOK.lastIndex;
+  }
+  return out + esc(line.slice(last));
+}
+
+/* ---------- State ---------- */
+let si = 0, cur = 0, timer = null;
+
+function buildTabs(){
+  $("tabs").innerHTML = SCN.map((s,i) =>
+    '<button class="tab" role="tab" type="button" data-i="'+i+'" aria-selected="'+(i===si)+'"><b>'+s.emoji+' '+esc(s.name)+'</b><span>'+esc(s.sub)+'</span></button>'
+  ).join("");
+}
+function buildTrack(){
+  const sc = SCN[si];
+  $("track").innerHTML = sc.steps.map((s,i) =>
+    '<button type="button" data-i="'+i+'" class="'+(s.k==="err"?"err":"")+'" aria-label="Step '+(i+1)+': '+esc(s.t)+'" title="'+(i+1)+'. '+esc(s.t)+'"></button>'
+  ).join("");
+}
+function lineLabel(l){
+  if(!l || !l.length) return "";
+  if(l.length === 1) return "Line " + l[0];
+  const mn = Math.min.apply(null,l), mx = Math.max.apply(null,l);
+  return (mx - mn + 1 === l.length) ? "Lines " + mn + "–" + mx : "Lines " + l.join(", ");
+}
+
+function render(scrollCode){
+  const sc = SCN[si], steps = sc.steps, st = steps[cur], n = steps.length;
+
+  document.querySelectorAll(".tab").forEach((b,i) => b.setAttribute("aria-selected", String(i===si)));
+  $("scnIntro").textContent = sc.intro;
+
+  /* track */
+  const tb = $("track").children;
+  for(let i=0;i<tb.length;i++){
+    tb[i].classList.toggle("done", i < cur);
+    tb[i].classList.toggle("cur", i === cur);
+    if(i === cur) tb[i].setAttribute("aria-current","step"); else tb[i].removeAttribute("aria-current");
+  }
+  const tk = $("track"), cb = tb[cur];
+  if(cb){ tk.scrollTo({left: Math.max(0, cb.offsetLeft - tk.clientWidth/2), behavior: reduceMotion ? "auto" : "smooth"}); }
+
+  /* board */
+  $("stepNo").textContent = "Step " + (cur+1) + " / " + n;
+  const tg = TAGS[st.k] || TAGS.call;
+  $("stepTag").innerHTML = '<i style="background:'+tg[1]+'"></i>' + esc(tg[0]);
+  $("stepTitle").textContent = st.t;
+  $("stepText").innerHTML = st.d;
+
+  /* code panel */
+  const body = $("codeBody");
+  if(st.f){
+    const F = FILES[st.f], on = new Set(st.l || []);
+    $("codePath").textContent = st.f;
+    $("codeLine").textContent = lineLabel(st.l);
+    body.innerHTML = '<div class="lines">' + F.lines.map((ln,i) =>
+      '<div class="ln'+(on.has(i+1)?" on":"")+'"><span class="no">'+(i+1)+'</span><span class="tx">'+(hl(ln, F.lang) || " ")+'</span></div>'
+    ).join("") + '</div>';
+    const first = body.querySelector(".ln.on");
+    if(first){
+      const top = first.offsetTop - body.clientHeight/3;
+      body.scrollTo({top: Math.max(0, top), behavior: (reduceMotion || !scrollCode) ? "auto" : "smooth"});
+    }
+  } else {
+    const x = st.x;
+    $("codePath").textContent = "Bahar ki duniya";
+    $("codeLine").textContent = x.title;
+    body.innerHTML = '<div class="ext-card '+(x.cls||"")+'"><div class="big" aria-hidden="true">'+x.icon+'</div><h4>'+esc(x.title)+'</h4><pre>'+esc(x.body)+'</pre></div>';
+    body.scrollTop = 0;
+  }
+
+  /* files tree */
+  const seen = new Set();
+  for(let i=0;i<=cur;i++){ const s = steps[i]; if(s.f) seen.add(s.f); if(s.x) seen.add("x:"+s.x.g); }
+  $("tree").innerHTML = TREE.map(r => {
+    if(!r.key) return '<div class="tree-row folder" style="padding-left:'+(6+r.d*14)+'px"><span class="dot"></span>'+esc(r.name)+'</div>';
+    const cls = (st.f===r.key ? " on" : "") + (seen.has(r.key) ? " seen" : "");
+    return '<div class="tree-row'+cls+'" style="padding-left:'+(6+r.d*14)+'px"><span class="dot"></span><span class="tnm">'+esc(r.name)+'</span>'+(r.isNew?'<span class="newb">naya</span>':'')+'</div>';
+  }).join("");
+  $("ext").innerHTML = EXT.map(e => {
+    const cls = (st.x && st.x.g===e.key ? " on" : "") + (seen.has("x:"+e.key) ? " seen" : "");
+    return '<div class="tree-row'+cls+'" style="font-family:var(--body);font-size:14px"><span class="dot"></span>'+esc(e.name)+'</div>';
+  }).join("");
+
+  /* stack */
+  let stack = null;
+  for(let i=cur;i>=0;i--){ if(steps[i].s){ stack = steps[i].s; break; } }
+  stack = stack || ["node server.js"];
+  $("stack").innerHTML = stack.map((s,i) =>
+    '<li style="padding-left:'+(i*12)+'px">'+(i ? '<span class="arr">↳ </span>' : '')+esc(s)+'</li>'
+  ).join("");
+
+  /* terminal */
+  const tl = (sc.pre||[]).map(t => '<span class="old">'+esc(t)+'</span>');
+  for(let i=0;i<=cur;i++){
+    if(steps[i].o) steps[i].o.split("\n").forEach(t => tl.push('<span class="'+(i===cur?"new":"")+'">'+esc(t)+'</span>'));
+  }
+  const term = $("term");
+  term.innerHTML = tl.length ? tl.join("\n") : '<span class="old">(abhi terminal khaali hai)</span>';
+  term.scrollTop = term.scrollHeight;
+
+  /* response */
+  let r = null;
+  for(let i=cur;i>=0;i--){ if(steps[i].r){ r = steps[i].r; break; } }
+  $("resp").innerHTML = r
+    ? '<span class="status s'+Math.floor(r.c/100)+'">'+r.c+' '+esc(r.t)+'</span><pre>'+esc(r.b)+'</pre>'
+    : '<div class="empty">'+esc(sc.respEmpty)+'</div>';
+
+  /* controls */
+  $("bPrev").disabled = cur === 0;
+  $("bReset").disabled = cur === 0;
+  const last = cur === n-1;
+  $("bNext").textContent = last ? (si < SCN.length-1 ? "Agla scenario" : "Sab ho gaya 🎉") : "Aage";
+  $("bNext").disabled = last && si === SCN.length-1;
+  if(last && timer) stopAuto();
+}
+
+function go(i, scroll){ const n = SCN[si].steps.length; cur = Math.max(0, Math.min(n-1, i)); render(scroll !== false); }
+function setScn(i){ stopAuto(); si = i; cur = 0; buildTrack(); render(false); }
+function next(){
+  const n = SCN[si].steps.length;
+  if(cur < n-1) go(cur+1);
+  else if(si < SCN.length-1){ setScn(si+1); document.querySelector('.tab[data-i="'+si+'"]').scrollIntoView({block:"nearest",inline:"nearest"}); }
+}
+function prev(){ if(cur > 0) go(cur-1); }
+function stopAuto(){ if(timer){ clearInterval(timer); timer = null; } $("bAuto").textContent = "Auto chalao"; }
+function toggleAuto(){
+  if(timer){ stopAuto(); return; }
+  if(cur === SCN[si].steps.length-1) go(0);
+  $("bAuto").textContent = "Roko";
+  timer = setInterval(() => { if(cur < SCN[si].steps.length-1) go(cur+1); else stopAuto(); }, 3200);
+}
+
+$("tabs").addEventListener("click", e => { const b = e.target.closest(".tab"); if(b) setScn(+b.dataset.i); });
+$("track").addEventListener("click", e => { const b = e.target.closest("button"); if(b){ stopAuto(); go(+b.dataset.i); } });
+$("bNext").addEventListener("click", () => { stopAuto(); next(); });
+$("bPrev").addEventListener("click", () => { stopAuto(); prev(); });
+$("bReset").addEventListener("click", () => { stopAuto(); go(0); });
+$("bAuto").addEventListener("click", toggleAuto);
+document.addEventListener("keydown", e => {
+  if(e.altKey || e.ctrlKey || e.metaKey) return;
+  const t = e.target; if(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+  if(e.key === "ArrowRight"){ e.preventDefault(); stopAuto(); next(); }
+  else if(e.key === "ArrowLeft"){ e.preventDefault(); stopAuto(); prev(); }
+});
+
+buildTabs(); buildTrack(); render(false);
+
+/* ---------- Hero stop animation index ---------- */
+document.querySelectorAll(".stops").forEach((ol, k) => { ol.querySelectorAll("li").forEach((li,i) => li.style.setProperty("--i", i + k*4)); });
+
+mistakesSetup([
+  ["express.json() lagana bhool gaye","Bina iske Express 4 mein req.body undefined rehta hai. Destructuring undefined ko khol nahi sakti → 500.","TypeError: Cannot destructure property 'name' of 'req.body' as it is undefined.",
+   "const app = express();\napp.use(cors());\n// express.json() nahi hai","const app = express();\napp.use(cors());\napp.use(express.json());"],
+  ["Postman mein body Text pe reh gaya","Koi error nahi — req.body khaali {} aata hai, aur tumhara apna 400 aata hai jabki data bheja tha.","Response: { \"message\": \"Please provide name, email and password\" }",
+   "Body → raw → Text\nContent-Type: text/plain","Body → raw → JSON\nContent-Type: application/json"],
+  ["JSON mein aakhri comma ya single quotes","JSON JavaScript se zyada sakht hai: keys double quotes mein, aakhri comma nahi. Express khud 400 bhejta hai.","SyntaxError: Expected double-quoted property name in JSON at position 26 (line 1 column 27)",
+   "{\"item\":\"Earbuds\",\"qty\":2,}","{\"item\":\"Earbuds\",\"qty\":2}"],
+  ["find ki jagah filter, phir .name","filter hamesha array lautata hai. Array ka .name nahi hota → undefined.","Output: undefined",
+   "const p = products.filter((p) => p._id === 'p1');\nconsole.log(p.name); // undefined","const p = products.find((p) => p._id === 'p1');\nconsole.log(p.name); // Wireless Earbuds"],
+  ["map mein { } lagaye, return bhool gaye","map ko har baar undefined mila, to poora array undefined se bhar gaya.","Output: [ undefined, undefined ]",
+   "products.map((p) => { p.name });","products.map((p) => p.name);"],
+  ["Object ko JSON.parse kar diya","JSON.parse sirf text leta hai. req.body pehle se object hai — use dobara parse mat karo.","SyntaxError: \"[object Object]\" is not valid JSON",
+   "const data = JSON.parse(req.body);","const data = req.body; // pehle se object hai"],
+  ["Spread ka order ulta","Baad wala jeetta hai. Badlaav spread se pehle likha to purani value usse mita degi.","Output: SL  (3A chahiye tha)",
+   "const t = { class: '3A', ...ticket };","const t = { ...ticket, class: '3A' };"]
+]);
+
+checklistSetup("practice", "obj-practice-v1", [
+  "Upar ki chaaron practice files (<code>destructure</code>, <code>spread</code>, <code>arrays</code>, <code>json</code>) khud type karke chalao. Output simulator se milao.",
+  "Ek object <code>train = { no: 12004, name: 'Shatabdi', from: 'NDLS', to: 'LKO' }</code> banao. Destructuring se <code>name</code> aur <code>to</code> nikaalo, <code>to</code> ka naam <code>destination</code> rakho.",
+  "Spread se <code>train</code> ki copy banao jisme <code>to: 'CNB'</code> ho. Dono print karo — purana badla to nahi?",
+  "<code>arrays.js</code> mein <code>filter</code> + <code>map</code> se: 1000 se sasti cheezon ke naam nikaalo.",
+  "<code>find</code> se <code>p2</code> dhoondho aur uski price print karo. Phir <code>p7</code> dhoondho — crash ke bina \"Product nahi mila\" print karo.",
+  "<code>json-server.js</code> chalao. Postman se teen baar <code>/echo</code> bhejo: raw JSON, raw Text, aur aakhri comma wala JSON. Teeno ka status code likho.",
+  "<code>/echo</code> mein destructuring lagao: <code>const { item, qty = 1 } = req.body;</code> — bina <code>qty</code> bheje test karo.",
+  "Apne project ke saare controllers mein dhoondho: kahan <code>req.body</code> destructure hua hai, aur kaun si keys jaan-boojh ke chhodi gayi hain."
+]);
+
+quizSetup([
+  ["const { name, email } = req.body — agar body mein email hi nahi hai to?", ["Error aayega","email = undefined, error nahi","email = ''","Request 400 ho jaayegi"], 1, "Destructuring mein jo key nahi hai woh bas undefined hoti hai. Isliye !email wala check zaroori hai."],
+  ["{ ...ticket, class: '3A' } aur { class: '3A', ...ticket } mein farak?", ["Koi farak nahi","Pehle mein class 3A, doosre mein purani class (SL)","Doosra error dega","Pehla purane ticket ko badal deta hai"], 1, "Baad wala jeetta hai. Doosre mein ...ticket ne class ko wapas SL kar diya."],
+  ["products.find(...) kuch na mile to kya lautata hai?", ["[]","null","undefined","Error"], 2, "find na mile to undefined. filter na mile to khaali array []."],
+  ["JSON.stringify ke baad Date ka kya hota hai?", ["Date hi rehti hai","Gayab ho jaati hai","String ban jaati hai, aur parse ke baad bhi string hi rehti hai","Number ban jaati hai"], 2, "JSON mein Date type nahi hai. Isliye Postman mein createdAt string dikhta hai."],
+  ["Postman mein body 'Text' pe hai aur server mein express.json() hai. req.body kya hoga?", ["undefined","{} — khaali object","Wahi text","400 error"], 1, "express.json() sirf application/json header wali body padhta hai. Baaki mein req.body {} rehta hai."],
+  ["res.json({ ok: true }) kaunsa header lagata hai?", ["Content-Type: text/html","Content-Type: application/json; charset=utf-8","Koi header nahi","Content-Type: text/plain"], 1, "Asli response mein yahi header aaya. res.send('text') pe text/html aata hai."]
+]);
+
+})();
+</script>
+</body>
+</html>

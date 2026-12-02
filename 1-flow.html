@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="author" content="Dipanshu Rajput">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Node.js app ka flow, step by step</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Hind:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EBEEF3;--surface:#FFFFFF;--surface-2:#F2F4F8;--ink:#1B1F3B;--muted:#566079;--line:#D3D9E4;
+  --board:#F4C430;--board-ink:#1B1F3B;
+  --go:#1E7F47;--stop:#C23A2F;--wait:#9A6600;--info:#2B59C3;--req:#7B4FC9;--db:#0F7A69;
+  --code-bg:#1B1F3B;--code-ink:#DCE1EF;--code-ln:#69718F;--code-hl:rgba(244,196,48,.15);
+  --track:#A3ABBD;
+  --display:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --body:"Hind",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#131626;--surface:#1B1F33;--surface-2:#23283F;--ink:#E6E9F3;--muted:#9AA2BA;--line:#2F3552;
+    --go:#46B87A;--stop:#F06A5E;--wait:#E5B64A;--info:#86A8FF;--req:#B596F5;--db:#3CC2AC;
+    --code-bg:#0E1120;--code-ln:#5E6788;--code-hl:rgba(244,196,48,.13);--track:#4A5273;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#131626;--surface:#1B1F33;--surface-2:#23283F;--ink:#E6E9F3;--muted:#9AA2BA;--line:#2F3552;
+  --go:#46B87A;--stop:#F06A5E;--wait:#E5B64A;--info:#86A8FF;--req:#B596F5;--db:#3CC2AC;
+  --code-bg:#0E1120;--code-ln:#5E6788;--code-hl:rgba(244,196,48,.13);--track:#4A5273;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+img,svg{max-width:100%}
+code{font-family:var(--mono);font-size:.84em;background:var(--surface-2);border:1px solid var(--line);padding:0 5px;border-radius:4px;white-space:nowrap}
+b,strong{font-weight:700}
+:focus-visible{outline:3px solid var(--info);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1260px;margin:0 auto;padding:0 20px}
+
+/* ---------- Hero ---------- */
+.hero{padding:56px 20px 30px}
+.hero h1{font-family:var(--display);font-stretch:118%;font-weight:850;font-size:clamp(38px,7.2vw,86px);line-height:.98;letter-spacing:-.02em;margin:0 0 20px;max-width:15ch}
+.lede{font-size:clamp(17px,1.6vw,20px);max-width:62ch;margin:0 0 34px;color:var(--ink)}
+.lede span{color:var(--muted)}
+.metros{display:grid;grid-template-columns:minmax(0,1fr);gap:26px;margin:0 0 34px}
+.metro{min-width:0}
+.metro-name{display:flex;align-items:baseline;gap:10px;font-weight:700;font-size:16px}
+.metro-name small{font-weight:500;color:var(--muted);font-size:14px}
+.stops{display:flex;list-style:none;margin:0;padding:10px 0 6px;overflow-x:auto;scrollbar-width:thin}
+.stops li{flex:0 0 auto;position:relative;padding:30px 22px 0 0;font-family:var(--mono);font-size:13px;white-space:nowrap}
+.stops li::before{content:"";position:absolute;top:10px;left:0;right:0;height:6px;background:var(--c);border-radius:0}
+.stops li:first-child::before{border-radius:3px 0 0 3px}
+.stops li:last-child::before{right:auto;width:18px;border-radius:0 3px 3px 0}
+.stops li::after{content:"";position:absolute;top:4px;left:0;width:18px;height:18px;border-radius:50%;background:var(--surface);border:4px solid var(--track);animation:lit .35s ease-out forwards;animation-delay:calc(var(--i,0) * 70ms + 200ms)}
+@keyframes lit{to{border-color:var(--c)}}
+@media (prefers-reduced-motion: reduce){.stops li::after{animation:none;border-color:var(--c)}html{scroll-behavior:auto}}
+.cta{display:inline-block;background:var(--board);color:var(--board-ink);font-weight:700;text-decoration:none;padding:12px 20px;border-radius:6px;box-shadow:inset 0 0 0 3px var(--board),inset 0 0 0 5px var(--board-ink);font-size:17px}
+
+/* ---------- Sections ---------- */
+.sec{padding:46px 20px}
+.sec h2{font-family:var(--display);font-stretch:112%;font-weight:800;font-size:clamp(26px,3.4vw,40px);line-height:1.08;margin:0 0 10px;letter-spacing:-.01em}
+.sec-lede{max-width:68ch;margin:0 0 22px;color:var(--muted)}
+.sec-lede b{color:var(--ink)}
+hr.rule{border:0;border-top:1px solid var(--line);margin:0}
+
+/* ---------- Simulator ---------- */
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.tab{display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:8px 12px 7px;font:inherit;cursor:pointer;max-width:230px;line-height:1.3}
+.tab b{font-size:15px;font-weight:700}
+.tab span{font-size:13px;color:var(--muted);margin-top:2px}
+.tab:hover{border-color:var(--ink)}
+.tab[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.tab[aria-selected="true"] span{color:inherit;opacity:.78}
+.scn-intro{margin:14px 0 4px;max-width:80ch;color:var(--muted);font-size:16px}
+.track{display:flex;align-items:center;overflow-x:auto;padding:10px 2px 12px;position:relative;scrollbar-width:thin;margin-bottom:6px}
+.track button{flex:0 0 auto;width:24px;height:28px;border:0;background:transparent;position:relative;cursor:pointer;padding:0}
+.track button::before{content:"";position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;background:var(--track)}
+.track button:first-child::before{left:50%}
+.track button:last-child::before{right:50%}
+.track button::after{content:"";position:absolute;left:50%;top:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:var(--surface);border:3px solid var(--track)}
+.track button.err::after{border-color:var(--stop)}
+.track button.done::before{background:var(--ink)}
+.track button.done::after{background:var(--ink);border-color:var(--ink)}
+.track button.done.err::after{background:var(--stop);border-color:var(--stop)}
+.track button.cur::before{background:linear-gradient(90deg,var(--ink) 50%,var(--track) 50%)}
+.track button.cur::after{width:20px;height:20px;margin:-10px 0 0 -10px;background:var(--board);border:3px solid var(--board-ink)}
+
+.sim{display:grid;gap:14px;grid-template-columns:230px minmax(0,1fr) minmax(0,390px);grid-template-rows:auto 1fr auto;grid-template-areas:"files code explain" "files code ctrl" "stack term resp";align-items:start}
+.files{grid-area:files}.code{grid-area:code}.explain{grid-area:explain}.ctrl{grid-area:ctrl}.stack{grid-area:stack}.term{grid-area:term}.resp{grid-area:resp}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.panel h3{font-size:14px;font-weight:600;color:var(--muted);margin:0 0 8px;font-family:var(--body)}
+.panel h3 + * {margin-top:0}
+.files h3:not(:first-child){margin-top:16px}
+.tree-row{display:flex;align-items:center;gap:7px;padding:3px 6px;border-radius:6px;font-family:var(--mono);font-size:12.5px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tree-row .dot{flex:0 0 7px;width:7px;height:7px;border-radius:50%;border:1.5px solid var(--track)}
+.tree-row.folder{color:var(--muted)}
+.tree-row.folder .dot{visibility:hidden}
+.tree-row.seen .dot{background:var(--go);border-color:var(--go)}
+.tree-row.on{background:var(--board);color:var(--board-ink);font-weight:600}
+.tree-row.on .dot{background:var(--board-ink);border-color:var(--board-ink)}
+.legend-mini{font-size:12.5px;color:var(--muted);margin-top:12px;line-height:1.4}
+
+.code{background:var(--code-bg);border:0;padding:0;overflow:hidden;align-self:stretch;display:flex;flex-direction:column}
+.code-head{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.08);color:#C9CFE0;font-family:var(--mono);font-size:12.5px}
+.code-head #codePath{color:#fff;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.code-head #codeLine{color:var(--board);white-space:nowrap}
+.code-body{overflow:auto;padding:10px 0 14px;position:relative;font-family:var(--mono);font-size:13.5px;line-height:1.7;color:var(--code-ink);max-height:520px;flex:1}
+.lines{display:inline-block;min-width:100%}
+.ln{display:flex;white-space:pre;border-left:3px solid transparent;padding-right:16px;transition:background .2s}
+.ln .no{flex:0 0 42px;text-align:right;padding-right:14px;color:var(--code-ln);user-select:none}
+.ln.on{background:var(--code-hl);border-left-color:var(--board)}
+.ln.on .no{color:var(--board);font-weight:600}
+.t-k{color:#FF9E64}.t-s{color:#A9DC8C}.t-c{color:#7E88A8;font-style:italic}.t-n{color:#7DCFFF}.t-key{color:#9DB7FF}
+.ext-card{padding:26px 22px;color:var(--code-ink)}
+.ext-card .big{font-size:42px;line-height:1}
+.ext-card h4{font-family:var(--display);font-stretch:110%;font-size:22px;margin:10px 0 12px;color:#fff;font-weight:800}
+.ext-card pre{background:rgba(255,255,255,.06);border-left:3px solid var(--board);border-radius:0 8px 8px 0;padding:12px 14px;white-space:pre-wrap;word-break:break-word;font-family:var(--mono);font-size:13.5px;line-height:1.65;margin:0}
+.ext-card.bad pre{border-left-color:#F06A5E}
+.ext-card.ok pre{border-left-color:#46B87A}
+
+.board{background:var(--board);color:var(--board-ink);border-radius:4px;padding:14px 16px 16px;box-shadow:inset 0 0 0 3px var(--board),inset 0 0 0 5px var(--board-ink)}
+.board-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.tag{display:inline-flex;align-items:center;gap:6px;background:var(--board-ink);color:#fff;border-radius:999px;padding:1px 10px 0;font-size:12.5px;font-weight:500;white-space:nowrap}
+.tag i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.board-title{font-family:var(--display);font-stretch:112%;font-weight:800;font-size:clamp(20px,2vw,25px);line-height:1.15;margin-top:8px}
+.explain-text{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin-top:12px;font-size:16.5px;line-height:1.62}
+.explain-text code{white-space:normal;word-break:break-word}
+.explain-text .flow{display:block;margin-top:10px;padding:10px 12px;background:var(--surface-2);border-radius:8px;font-size:15px;line-height:1.55}
+
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px}
+.btn{font:inherit;font-weight:600;font-size:15px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);padding:8px 14px;border-radius:8px;cursor:pointer;min-height:42px;line-height:1.2}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--ink);color:var(--bg);flex:1 1 auto;min-width:110px}
+.btn.primary:hover{opacity:.92;background:var(--ink)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.kbd-hint{font-size:12.5px;color:var(--muted);width:100%;margin-top:2px}
+
+.stack ol{list-style:none;margin:0;padding:0;font-family:var(--mono);font-size:12.5px;line-height:1.55}
+.stack li{padding:2px 0;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stack li:last-child{color:var(--ink);font-weight:600}
+.stack li .arr{color:var(--track)}
+.stack .note{font-family:var(--body);font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.4}
+.term pre,.resp pre{background:var(--code-bg);color:#CFE3D5;border-radius:8px;margin:0;padding:10px 12px;font-family:var(--mono);font-size:12.5px;line-height:1.6;white-space:pre-wrap;word-break:break-word;overflow:auto}
+.term pre{min-height:128px;max-height:230px}
+.term .old{color:#6F7894}
+.term .new{color:var(--board)}
+.resp pre{max-height:260px;color:var(--code-ink)}
+.resp .empty{color:var(--muted);font-size:15px;padding:6px 0}
+.status{display:inline-block;font-weight:700;font-size:14px;padding:1px 11px 0;border-radius:999px;margin-bottom:8px;font-family:var(--body)}
+.status.s2{background:#1E7F47;color:#fff}.status.s4{background:#F4C430;color:#1B1F3B}.status.s5{background:#C23A2F;color:#fff}
+
+@media (max-width:1120px){
+  .sim{grid-template-columns:220px minmax(0,1fr);grid-template-rows:none;grid-template-areas:"explain explain" "ctrl ctrl" "files code" "stack code" "term resp"}
+}
+@media (max-width:760px){
+  .hero{padding-top:36px}
+  .sec{padding:36px 16px}
+  .wrap{padding:0 16px}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:thin}
+  .tab{flex:0 0 auto;max-width:210px}
+  .sim{display:flex;flex-direction:column}
+  .explain{order:1}.code{order:2}.term{order:3}.resp{order:4}.stack{order:5}.files{order:6}
+  .ctrl{order:9;position:sticky;bottom:0;z-index:5;border-radius:12px 12px 0 0;margin:0 -16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 20px rgba(0,0,0,.12)}
+  .kbd-hint{display:none}
+  .ctrl{flex-wrap:nowrap;gap:6px}
+  .ctrl .btn{font-size:14.5px;padding:8px 11px}
+  #bReset{display:none}
+  .btn.primary{min-width:0}
+  .code-body{max-height:400px;font-size:12.8px}
+  .explain-text{font-size:16px}
+}
+
+/* ---------- Roles ---------- */
+.roles{border-top:2px solid var(--ink)}
+.role{display:grid;grid-template-columns:minmax(170px,230px) minmax(0,1.3fr) minmax(0,1fr);gap:18px;padding:14px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.role-name{font-family:var(--mono);font-size:14px;font-weight:600;display:flex;gap:10px;align-items:baseline}
+.role-name span{font-family:var(--body);font-size:20px}
+.role-rail{color:var(--muted);font-size:15.5px;border-left:3px solid var(--board);padding-left:12px}
+.role-head{font-size:13.5px;color:var(--muted);font-weight:600;padding:8px 0;border-bottom:1px solid var(--line)}
+@media (max-width:760px){
+  .role{grid-template-columns:minmax(0,1fr);gap:4px}
+  .role-head{display:none}
+}
+
+/* ---------- next() rail ---------- */
+.flags{display:flex;flex-wrap:wrap;gap:10px 22px;margin:0 0 26px;font-size:15.5px}
+.flags div{display:flex;align-items:center;gap:8px}
+.flag{width:16px;height:12px;border-radius:2px;display:inline-block}
+.rail-wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:36px;align-items:start}
+.rail{list-style:none;margin:0;padding:0;position:relative}
+.rail::before{content:"";position:absolute;left:10px;top:12px;bottom:18px;width:6px;background:var(--go);border-radius:3px}
+.rail.red::before{background:repeating-linear-gradient(to bottom,var(--stop) 0 10px,transparent 10px 16px)}
+.st{position:relative;padding:0 0 22px 46px}
+.st::before{content:"";position:absolute;left:2px;top:3px;width:22px;height:22px;border-radius:50%;background:var(--surface);border:5px solid var(--ink)}
+.rail.red .st::before{border-color:var(--stop)}
+.st-name{font-family:var(--mono);font-weight:600;font-size:15px}
+.st-do{color:var(--muted);font-size:15.5px;margin:2px 0 4px}
+.ex{display:inline-block;font-size:13.5px;padding:1px 10px 0;border-radius:999px;border:1.5px solid currentColor;margin:4px 6px 0 0;font-weight:600}
+.ex.go{color:var(--go)}.ex.stop{color:var(--stop)}.ex.end{color:var(--info)}.ex.skip{color:var(--muted)}
+.rail-gap{font-size:14px;color:var(--stop);font-weight:600;margin:6px 0 14px 46px}
+.side-note{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--board);border-radius:0 10px 10px 0;padding:16px 18px;font-size:16px}
+.side-note h3{margin:0 0 8px;font-size:18px;font-family:var(--display);font-stretch:108%;font-weight:800}
+.side-note p{margin:0 0 10px}
+.side-note pre{background:var(--code-bg);color:var(--code-ink);font-family:var(--mono);font-size:12.8px;border-radius:8px;padding:10px 12px;overflow-x:auto;margin:6px 0 10px;line-height:1.6}
+@media (max-width:900px){.rail-wrap{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- Require tree ---------- */
+.deps-wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:36px;align-items:start}
+.deps-scroll{overflow-x:auto;padding-bottom:6px}
+.deps,.deps ul{list-style:none;margin:0;padding:0}
+.deps ul{padding-left:26px}
+.deps li{position:relative;padding:5px 0 5px 20px}
+.deps > li{padding-left:0}
+.deps ul > li::before{content:"";position:absolute;left:0;top:0;bottom:0;border-left:2px solid var(--track)}
+.deps ul > li:last-child::before{bottom:auto;height:22px}
+.deps ul > li::after{content:"";position:absolute;left:0;top:22px;width:16px;border-top:2px solid var(--track)}
+.dn{display:inline-flex;gap:9px;align-items:center;background:var(--surface);border:1.5px solid var(--ink);border-radius:8px;padding:4px 11px 4px 5px;font-family:var(--mono);font-size:13px;white-space:nowrap}
+.dn.pkg{border-style:dashed;border-color:var(--track);color:var(--muted)}
+.dn small{font-family:var(--body);color:var(--muted);font-size:12.5px}
+.ord{background:var(--board);color:var(--board-ink);border-radius:50%;min-width:24px;height:24px;display:inline-grid;place-items:center;font-family:var(--body);font-weight:700;font-size:12.5px;padding-top:1px}
+.dn.pkg .ord{background:var(--surface-2);color:var(--muted)}
+@media (max-width:900px){.deps-wrap{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- Concepts ---------- */
+.concepts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 40px}
+.concept{border-left:4px solid var(--ink);padding:2px 0 2px 16px}
+.concept h3{margin:0 0 4px;font-family:var(--mono);font-size:15.5px;font-weight:600}
+.concept p{margin:0;color:var(--muted);font-size:16px}
+.concept p b{color:var(--ink)}
+@media (max-width:760px){.concepts{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- Mistakes ---------- */
+.mistakes{list-style:none;margin:0;padding:0;counter-reset:m}
+.mistake{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px 28px;padding:20px 0;border-top:1px solid var(--line)}
+.mistake h3{margin:0 0 6px;font-size:18px;font-weight:700;line-height:1.3}
+.mistake p{margin:0;color:var(--muted);font-size:15.5px}
+.mistake .errmsg{display:block;margin-top:8px;font-family:var(--mono);font-size:12.5px;color:var(--stop);word-break:break-word}
+.pair{display:grid;gap:8px}
+.pair pre{margin:0;background:var(--code-bg);color:var(--code-ink);font-family:var(--mono);font-size:12.8px;line-height:1.6;border-radius:8px;padding:10px 12px 10px 38px;overflow-x:auto;position:relative}
+.pair pre::before{position:absolute;left:12px;top:10px;font-family:var(--body);font-weight:700}
+.pair .bad::before{content:"✗";color:#F06A5E}
+.pair .good::before{content:"✓";color:#46B87A}
+@media (max-width:820px){.mistake{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- Quiz ---------- */
+.quiz{display:grid;gap:18px;max-width:860px}
+.q{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.q h3{margin:0 0 10px;font-size:17.5px;font-weight:700;line-height:1.35}
+.q-opts{display:grid;gap:8px}
+.q-opt{font:inherit;text-align:left;border:1.5px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:8px;padding:9px 12px;cursor:pointer;font-size:15.5px;line-height:1.4}
+.q-opt:hover:not(:disabled){border-color:var(--ink)}
+.q-opt:disabled{cursor:default}
+.q-opt.right{border-color:var(--go);background:color-mix(in srgb,var(--go) 14%,var(--surface));font-weight:600}
+.q-opt.wrong{border-color:var(--stop);background:color-mix(in srgb,var(--stop) 12%,var(--surface))}
+.q-why{margin:10px 0 0;font-size:15.5px;color:var(--muted)}
+.q-why b{color:var(--ink)}
+.score{font-weight:700;font-size:18px;margin-top:4px}
+.btn.small{min-height:36px;padding:6px 12px;font-size:14px}
+
+footer{padding:30px 20px 60px;color:var(--muted);font-size:15px}
+footer p{max-width:70ch;margin:0}
+.series{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:14.5px;padding:14px 20px 0}
+.series span{color:var(--muted)}
+.series a{color:var(--ink);font-weight:600;text-decoration:none;border-bottom:2px solid var(--line);padding-bottom:1px}
+.series a:hover{border-bottom-color:var(--ink)}
+.series a[aria-current="page"]{border-bottom-color:var(--board)}
+</style>
+</head>
+<body>
+<nav class="series wrap" aria-label="Series"><span>Seekhne ki series:</span><a href="0a-functions.html">0A. Functions</a><a href="0b-objects-json.html">0B. Objects + JSON</a><a href="0c-modules-errors.html">0C. Modules + Errors</a><a href="1-flow.html" aria-current="page">1. Flow simulator</a><a href="2-errors.html">2. Error padhna</a><a href="3-login-jwt.html">3. Login + JWT</a><a href="4-crud.html">4. CRUD</a><a href="5-models.html">5. Models ka rishta</a><a href="6-deploy.html">6. Deploy</a><a href="7-async.html">7. Async flow</a><a href="8-validation.html">8. Validation + Middleware</a><a href="9-http-rest.html">9. HTTP + REST</a><a href="index.html">Saare parts</a></nav>
+
+<header class="hero wrap">
+  <h1>Pehle kya chalega, phir kya?</h1>
+  <p class="lede">Tumhare Node.js + Express app ka poora flow — <code>npm run dev</code> dabane se lekar client ko response wapas jaane tak. Kaunsi file pehle chalti hai, kaun sa function kisko call karta hai, aur error aane pe request kahan jaati hai. <span>Sab kuch usi code pe jo tumne abhi likha hai.</span></p>
+
+  <div class="metros">
+    <div class="metro" style="--c:var(--info)">
+      <div class="metro-name">Server start <small>sirf ek baar hota hai</small></div>
+      <ol class="stops">
+        <li>npm run dev</li><li>package.json</li><li>nodemon</li><li>server.js</li><li>dotenv</li><li>app.js</li><li>userRoutes.js</li><li>userController.js</li><li>userModel.js</li><li>db.js</li><li>connectDB()</li><li>app.listen()</li>
+      </ol>
+    </div>
+    <div class="metro" style="--c:var(--go)">
+      <div class="metro-name">Har request pe <small>baar baar hota hai</small></div>
+      <ol class="stops">
+        <li>Client</li><li>cors()</li><li>express.json()</li><li>morgan()</li><li>/api/users</li><li>router.get</li><li>getUsers()</li><li>User.find()</li><li>MongoDB</li><li>res.json()</li><li>Client</li>
+      </ol>
+    </div>
+    <div class="metro" style="--c:var(--stop)">
+      <div class="metro-name">Kuch galat hua to <small>error ka raasta</small></div>
+      <ol class="stops">
+        <li>catch / notFound</li><li>next(error)</li><li>errorHandler</li><li>JSON error</li><li>Client</li>
+      </ol>
+    </div>
+  </div>
+  <a class="cta" href="#sim">Simulator mein step by step dekho</a>
+</header>
+
+<hr class="rule">
+
+<section id="sim" class="wrap sec" aria-labelledby="simTitle">
+  <h2 id="simTitle">Simulator: ek-ek step chalao</h2>
+  <p class="sec-lede">Ek scenario chuno, phir <b>Aage</b> dabate jao. Beech mein code wali file khulegi aur jo line abhi chal rahi hai woh <b>peeli</b> ho jaayegi. Neeche dekho: call stack (kaun kiske andar chal raha hai), terminal output, aur client ko kya response gaya.</p>
+
+  <div class="tabs" role="tablist" id="tabs" aria-label="Scenarios"></div>
+  <p class="scn-intro" id="scnIntro"></p>
+  <div class="track" id="track" aria-label="Steps"></div>
+
+  <div class="sim">
+    <aside class="panel files" aria-label="Project files">
+      <h3>Project files</h3>
+      <div id="tree"></div>
+      <h3>Bahar ki duniya</h3>
+      <div id="ext"></div>
+      <p class="legend-mini">Peeli = abhi yahan hain. Hari bindi = is scenario mein ye file chal chuki hai.</p>
+    </aside>
+
+    <div class="panel code" aria-live="polite">
+      <div class="code-head"><span id="codePath"></span><span id="codeLine"></span></div>
+      <div class="code-body" id="codeBody"></div>
+    </div>
+
+    <div class="explain">
+      <div class="board">
+        <div class="board-top"><span id="stepNo"></span><span class="tag" id="stepTag"></span></div>
+        <div class="board-title" id="stepTitle"></div>
+      </div>
+      <div class="explain-text" id="stepText"></div>
+    </div>
+
+    <div class="ctrl" aria-label="Controls">
+      <button class="btn" id="bReset" type="button">Shuru se</button>
+      <button class="btn" id="bPrev" type="button">Peeche</button>
+      <button class="btn primary" id="bNext" type="button">Aage</button>
+      <button class="btn" id="bAuto" type="button">Auto chalao</button>
+      <div class="kbd-hint">Keyboard pe ← aur → keys se bhi chala sakte ho.</div>
+    </div>
+
+    <div class="panel stack">
+      <h3>Call stack — kaun kiske andar</h3>
+      <ol id="stack"></ol>
+      <p class="note">Sabse neeche wala abhi chal raha hai. Jab woh khatam hoga, control upar wale ke paas wapas jaayega.</p>
+    </div>
+
+    <div class="panel term">
+      <h3>Terminal</h3>
+      <pre id="term"></pre>
+    </div>
+
+    <div class="panel resp">
+      <h3>Client ko response</h3>
+      <div id="resp"></div>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<section class="wrap sec" aria-labelledby="rolesTitle">
+  <h2 id="rolesTitle">Kaun kya hai — railway ki misaal se</h2>
+  <p class="sec-lede">Request ko ek train samjho jo stations se guzarti hai. Har station pe kuch kaam hota hai, aur <b>next()</b> hari jhandi hai jo train ko agli station bhejti hai.</p>
+  <div class="roles" id="roles">
+    <div class="role role-head"><div>Hissa</div><div>Asli kaam</div><div>Railway misaal</div></div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<section class="wrap sec" aria-labelledby="nextTitle">
+  <h2 id="nextTitle">Hari jhandi, laal jhandi: next() ka khel</h2>
+  <p class="sec-lede">Ye tumhare <code>app.js</code> ki list hai, usi order mein jismein Express har request ko chalata hai. Har station ke paas teen hi raaste hain.</p>
+  <div class="flags">
+    <div><span class="flag" style="background:var(--go)"></span><b>next()</b> — agli station pe jao</div>
+    <div><span class="flag" style="background:var(--stop)"></span><b>next(error)</b> — sab chhodo, seedha errorHandler</div>
+    <div><span class="flag" style="background:var(--info)"></span><b>res.json()</b> — jawab bhej diya, yatra khatam</div>
+  </div>
+  <div class="rail-wrap">
+    <div>
+      <ol class="rail">
+        <li class="st"><div class="st-name">cors()</div><div class="st-do">Response pe permission wala header lagata hai.</div><span class="ex go">hamesha next()</span></li>
+        <li class="st"><div class="st-name">express.json()</div><div class="st-do">JSON body ko <code>req.body</code> object banata hai.</div><span class="ex go">next()</span><span class="ex stop">body kharab JSON → next(error)</span></li>
+        <li class="st"><div class="st-name">morgan('dev')</div><div class="st-do">Stopwatch on. Log response ke <b>baad</b> print karega.</div><span class="ex go">hamesha next()</span></li>
+        <li class="st"><div class="st-name">app.get('/health')</div><div class="st-do">Sirf GET /health ke liye.</div><span class="ex end">match → res.json()</span><span class="ex skip">match nahi → skip</span></li>
+        <li class="st"><div class="st-name">app.use('/api/users', router)</div><div class="st-do">Router → controller → model → MongoDB.</div><span class="ex end">sab theek → res.json()</span><span class="ex end">validation fail → return res 400</span><span class="ex stop">catch → next(error)</span><span class="ex skip">match nahi → skip</span></li>
+        <li class="st"><div class="st-name">notFound</div><div class="st-do">Yahan tak aayi matlab kisi ne jawab nahi diya.</div><span class="ex stop">404 set karke next(error)</span></li>
+      </ol>
+      <div class="rail-gap">Sirf laal jhandi wali train yahan aati hai</div>
+      <ol class="rail red">
+        <li class="st"><div class="st-name">errorHandler(err, req, res, next)</div><div class="st-do">4 parameters = Express ka error counter. Status decide karke JSON error bhejta hai.</div><span class="ex end">res.status(code).json()</span></li>
+      </ol>
+    </div>
+    <div class="side-note">
+      <h3>Express 4 parameters se pehchanta hai</h3>
+      <p>Normal middleware mein 3 cheezein hoti hain, error handler mein 4. Jab koi <code>next(error)</code> bolta hai, Express beech ke saare 3-parameter wale functions <b>skip</b> kar deta hai — <code>notFound</code> bhi — aur seedha pehla 4-parameter wala dhoondhta hai.</p>
+<pre>(req, res, next)        // normal middleware
+(err, req, res, next)   // error handler</pre>
+      <p>Isliye <code>errorHandler</code> mein <code>next</code> use na bhi ho, use <b>hatana mat</b>. Hata diya to Express use normal middleware samjhega aur tumhara JSON error kabhi nahi aayega.</p>
+      <p style="margin:0">Aur ek rule: <b>ek request, ek response</b>. Jisne <code>res.json()</code> bhej diya, uske baad koi aur response nahi bhej sakta.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<section class="wrap sec" aria-labelledby="depsTitle">
+  <h2 id="depsTitle">Kaun kisko require karta hai</h2>
+  <p class="sec-lede">Peele number batate hain ki Node kis order mein files <b>kholta</b> hai. Node gehraai mein pehle jaata hai: agar kisi file ke andar <code>require</code> mila, to pehle woh poori file chalegi, phir wapas aake agli line.</p>
+  <div class="deps-wrap">
+    <div class="deps-scroll">
+      <ul class="deps">
+        <li><span class="dn"><span class="ord">1</span>server.js</span>
+          <ul>
+            <li><span class="dn pkg"><span class="ord">2</span>dotenv <small>package → .env padhta hai</small></span></li>
+            <li><span class="dn"><span class="ord">3</span>src/app.js</span>
+              <ul>
+                <li><span class="dn pkg"><span class="ord">4</span>express, cors, morgan <small>packages</small></span></li>
+                <li><span class="dn"><span class="ord">5</span>middlewares/errorMiddleware.js</span></li>
+                <li><span class="dn"><span class="ord">6</span>routes/userRoutes.js</span>
+                  <ul>
+                    <li><span class="dn"><span class="ord">7</span>controllers/userController.js</span>
+                      <ul>
+                        <li><span class="dn"><span class="ord">8</span>models/userModel.js</span>
+                          <ul><li><span class="dn pkg"><span class="ord">9</span>mongoose <small>package</small></span></li></ul>
+                        </li>
+                      </ul>
+                    </li>
+                  </ul>
+                </li>
+              </ul>
+            </li>
+            <li><span class="dn"><span class="ord">10</span>src/config/db.js</span>
+              <ul><li><span class="dn pkg"><span class="ord">↺</span>mongoose <small>cache se, dobara load nahi</small></span></li></ul>
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+    <div class="side-note">
+      <h3>Ulta order mein khatam hoti hain</h3>
+      <p>Files <b>1 se 10</b> ke order mein shuru hoti hain, par khatam hone ka order ulta hai. Sabse pehle <code>userModel.js</code> poori hoti hai (User model export), phir controller, phir routes, phir <code>app.js</code>, aur tab jaake <code>server.js</code> ki line 4 chalti hai.</p>
+      <p>Isi wajah se <code>userRoutes.js</code> request aane pe nahi, <b>server start hote waqt</b> load hoti hai.</p>
+      <p style="margin:0">Aur dhyaan do: is poore require wale kaam mein ek bhi request handle nahi hui, DB se connect bhi nahi hua. Ye sirf <b>taiyaari</b> hai. Asli kaam <code>startServer()</code> se shuru hota hai.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<section class="wrap sec" aria-labelledby="conTitle">
+  <h2 id="conTitle">Yeh concepts pakke kar lo</h2>
+  <p class="sec-lede">Flow samajhne ke liye bas itni cheezein chahiye. Inme se koi confuse kare to upar simulator mein wapas jaake woh step dekho.</p>
+  <div class="concepts" id="concepts"></div>
+</section>
+
+<hr class="rule">
+
+<section class="wrap sec" aria-labelledby="misTitle">
+  <h2 id="misTitle">Beginners ki common galtiyan</h2>
+  <p class="sec-lede">Har galti ke saath asli error message bhi likha hai, taaki terminal mein dikhe to turant pehchaan lo.</p>
+  <ol class="mistakes" id="mistakes"></ol>
+</section>
+
+<hr class="rule">
+
+<section class="wrap sec" aria-labelledby="quizTitle">
+  <h2 id="quizTitle">Khud ko test karo</h2>
+  <p class="sec-lede">Chhe sawaal. Galat ho jaaye to koi baat nahi — explanation padh ke simulator mein woh scenario dobara chala lena.</p>
+  <div class="quiz" id="quiz"></div>
+  <div style="display:flex;gap:12px;align-items:center;margin-top:16px;flex-wrap:wrap"><div class="score" id="score"></div><button class="btn small" id="qReset" type="button">Quiz dobara karo</button></div>
+</section>
+
+<footer class="wrap">
+  <p>Aage kya seekhein: <code>express-async-handler</code> se try/catch hatana, <code>bcrypt</code> se password hash karna, aur JWT wala auth middleware jo <code>routes</code> se pehle lagega. Flow wahi rahega — bas nayi stations judengi.</p>
+<p class="credit" style="margin-top:12px">Banaya: <b style="color:var(--ink)">Dipanshu Rajput</b> · Node.js backend seekhne ki series (Hinglish)</p>
+</footer>
+
+<!-- ============ Project code (tumhare files) ============ -->
+<script type="text/plain" id="f-package">{
+  "name": "my-node-app",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js"
+  },
+  "dependencies": { /* express, cors, morgan, dotenv, mongoose */ },
+  "devDependencies": { "nodemon": "^3.1.0" }
+}</script>
+<script type="text/plain" id="f-env">PORT=5000
+DATABASE_URL=mongodb://localhost:27017/mydatabase
+NODE_ENV=development</script>
+<script type="text/plain" id="f-server">// server.js
+require('dotenv').config();
+const app = require('./src/app.js');
+const connectDB = require('./src/config/db.js');
+
+const PORT = process.env.PORT || 5000;
+
+const startServer = async () => {
+  await connectDB();
+
+  app.listen(PORT, () => {
+    console.log(`🚀 Server running in ${process.env.NODE_ENV} mode on port ${PORT}`);
+  });
+};
+
+startServer();</script>
+<script type="text/plain" id="f-app">// src/app.js
+const express = require('express');
+const cors = require('cors');
+const morgan = require('morgan');
+const { notFound, errorHandler } = require('./middlewares/errorMiddleware');
+
+const app = express();
+
+app.use(cors());
+app.use(express.json());
+app.use(morgan('dev'));
+
+// Routes
+app.get('/health', (req, res) => res.status(200).json({ status: 'OK' }));
+app.use('/api/users', require('./routes/userRoutes'));
+
+// Error Middlewares must go LAST!
+app.use(notFound);
+app.use(errorHandler);
+
+module.exports = app;</script>
+<script type="text/plain" id="f-db">// src/config/db.js
+const mongoose = require('mongoose');
+
+const connectDB = async () => {
+  try {
+    const conn = await mongoose.connect(process.env.DATABASE_URL);
+    console.log(`🍃 MongoDB Connected: ${conn.connection.host}`);
+  } catch (error) {
+    console.error(`❌ Database connection failed: ${error.message}`);
+    process.exit(1);
+  }
+};
+
+module.exports = connectDB;</script>
+<script type="text/plain" id="f-err">// src/middlewares/errorMiddleware.js
+
+// 1. Handles endpoints that don't exist
+const notFound = (req, res, next) => {
+  const error = new Error(`Not Found - ${req.originalUrl}`);
+  res.status(404);
+  next(error);
+};
+
+// 2. Catches any error thrown in your controllers
+const errorHandler = (err, req, res, next) => {
+  const statusCode = res.statusCode === 200 ? 500 : res.statusCode;
+
+  res.status(statusCode).json({
+    message: err.message,
+    stack: process.env.NODE_ENV === 'production' ? null : err.stack,
+  });
+};
+
+module.exports = { notFound, errorHandler };</script>
+<script type="text/plain" id="f-routes">// src/routes/userRoutes.js
+const express = require('express');
+const router = express.Router();
+const { getUsers, createUser } = require('../controllers/userController');
+
+router.get('/', getUsers);
+router.post('/', createUser);
+
+module.exports = router;</script>
+<script type="text/plain" id="f-ctrl">// src/controllers/userController.js
+const User = require('../models/userModel');
+
+// GET /api/users
+const getUsers = async (req, res, next) => {
+  try {
+    const users = await User.find();
+    res.status(200).json(users);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// POST /api/users
+const createUser = async (req, res, next) => {
+  try {
+    const { name, email } = req.body;
+
+    if (!name || !email) {
+      return res.status(400).json({ message: 'Please provide both name and email' });
+    }
+
+    const newUser = await User.create({ name, email });
+    res.status(201).json(newUser);
+  } catch (error) {
+    next(error);
+  }
+};
+
+module.exports = { getUsers, createUser };</script>
+<script type="text/plain" id="f-model">// src/models/userModel.js
+const mongoose = require('mongoose');
+
+const userSchema = new mongoose.Schema({
+  name: {
+    type: String,
+    required: [true, 'Please add a name']
+  },
+  email: {
+    type: String,
+    required: [true, 'Please add an email'],
+    unique: true
+  }
+}, {
+  timestamps: true
+});
+
+module.exports = mongoose.model('User', userSchema);</script>
+
+<script>
+(function(){
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const R = (a,b) => { const o=[]; for(let i=a;i<=b;i++) o.push(i); return o; };
+const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- Files ---------- */
+const FILES = {
+  "package.json": {id:"f-package", lang:"js"},
+  ".env": {id:"f-env", lang:"env"},
+  "server.js": {id:"f-server", lang:"js"},
+  "src/app.js": {id:"f-app", lang:"js"},
+  "src/config/db.js": {id:"f-db", lang:"js"},
+  "src/middlewares/errorMiddleware.js": {id:"f-err", lang:"js"},
+  "src/routes/userRoutes.js": {id:"f-routes", lang:"js"},
+  "src/controllers/userController.js": {id:"f-ctrl", lang:"js"},
+  "src/models/userModel.js": {id:"f-model", lang:"js"}
+};
+Object.keys(FILES).forEach(k => { FILES[k].lines = document.getElementById(FILES[k].id).textContent.split("\n"); });
+
+const TREE = [
+  {name:"my-node-app/", d:0},
+  {key:"package.json", name:"package.json", d:1},
+  {key:".env", name:".env", d:1},
+  {key:"server.js", name:"server.js", d:1},
+  {name:"src/", d:1},
+  {key:"src/app.js", name:"app.js", d:2},
+  {name:"config/", d:2},
+  {key:"src/config/db.js", name:"db.js", d:3},
+  {name:"middlewares/", d:2},
+  {key:"src/middlewares/errorMiddleware.js", name:"errorMiddleware.js", d:3},
+  {name:"routes/", d:2},
+  {key:"src/routes/userRoutes.js", name:"userRoutes.js", d:3},
+  {name:"controllers/", d:2},
+  {key:"src/controllers/userController.js", name:"userController.js", d:3},
+  {name:"models/", d:2},
+  {key:"src/models/userModel.js", name:"userModel.js", d:3}
+];
+const EXT = [
+  {key:"term", name:"⌨️ Terminal / nodemon"},
+  {key:"client", name:"📮 Postman / Client"},
+  {key:"mongo", name:"🍃 MongoDB"}
+];
+
+const TAGS = {
+  start:["Shuruaat","var(--info)"], req:["require — file load","#B596F5"], def:["Sirf define hua","#A3ABBD"],
+  call:["Function call","#86A8FF"], reg:["List mein register","#3CC2AC"], mw:["Middleware","#E5B64A"],
+  skip:["Skip","#A3ABBD"], match:["Match","#46B87A"], db:["Database","#3CC2AC"], res:["Response gaya","#46B87A"],
+  err:["Error","#F06A5E"], log:["Terminal log","#86A8FF"], cfg:["Config","#B596F5"], done:["Poora hua","#46B87A"],
+  inreq:["Request aayi","#86A8FF"], check:["Check","#E5B64A"], exp:["Export","#B596F5"]
+};
+
+/* ---------- Common bits ---------- */
+const BOOT = ["[nodemon] starting `node server.js`","🍃 MongoDB Connected: localhost","🚀 Server running in development mode on port 5000"];
+const U_RAHUL = '  {\n    "_id": "66f2c1a9e4b0a1b2c3d4e5f6",\n    "name": "Rahul",\n    "email": "rahul@gmail.com",\n    "createdAt": "2026-09-28T10:15:00.000Z",\n    "updatedAt": "2026-09-28T10:15:00.000Z",\n    "__v": 0\n  }';
+const U_PRIYA = '  {\n    "_id": "66f2c1b4e4b0a1b2c3d4e5f7",\n    "name": "Priya",\n    "email": "priya@gmail.com",\n    "createdAt": "2026-09-29T08:02:11.000Z",\n    "updatedAt": "2026-09-29T08:02:11.000Z",\n    "__v": 0\n  }';
+const EX = ["Express"];
+const RT = ["Express","router  (/api/users)"];
+
+/* ---------- Scenarios ---------- */
+const SCN = [
+/* ===== 1. Startup ===== */
+{ id:"start", emoji:"🚀", name:"Server start", sub:"npm run dev se server ready tak",
+  intro:"Ye sabse pehle samjho. Jab tum npm run dev chalate ho, tab Node saari files load karta hai, functions banata hai, database se judta hai aur port kholta hai. Ye sab sirf ek baar hota hai.",
+  pre:[], respEmpty:"Server abhi start ho raha hai — koi client request nahi aayi.",
+  steps:[
+  {x:{g:"term",icon:"⌨️",title:"Terminal",body:"$ npm run dev"}, k:"start", t:"Tumne terminal mein npm run dev likha",
+   d:"Sab kuch yahan se shuru hota hai. <code>npm</code> ko khud nahi pata ki \"dev\" kya hai, isliye woh sabse pehle <b>package.json</b> kholta hai aur <code>scripts</code> ke andar \"dev\" dhoondhta hai.",
+   s:["terminal: npm run dev"], o:"$ npm run dev"},
+  {f:"package.json", l:[6], k:"start", t:"package.json mein \"dev\" script mili",
+   d:"\"dev\" ke saamne likha hai <code>nodemon server.js</code>. To npm ab <b>nodemon</b> ko bolta hai ki server.js chalao.<br><br>Agar tum <code>npm start</code> chalate to line 5 chalti — <code>node server.js</code>, bina auto-restart ke. Production mein wahi use hota hai.",
+   s:["npm run dev","nodemon server.js"], o:"> my-node-app@1.0.0 dev\n> nodemon server.js"},
+  {x:{g:"term",icon:"👀",title:"nodemon",body:"nodemon  →  node server.js\n(aur saari files pe nazar rakhta hai)"}, k:"start", t:"nodemon ne node server.js chalaya",
+   d:"nodemon ek chowkidaar hai. Andar se woh <code>node server.js</code> chalata hai aur tumhari files pe nazar rakhta hai — koi file save ki to server khud restart.<br><br>Ab Node <b>server.js</b> ko <b>upar se neeche, ek-ek line</b> padhna shuru karega.",
+   s:["nodemon","node server.js"], o:"[nodemon] starting `node server.js`"},
+  {f:"server.js", l:[2], k:"req", t:"Sabse pehli line: dotenv",
+   d:"<code>require('dotenv').config()</code> jaan-boojh ke <b>sabse upar</b> rakha hai. Ye <b>.env</b> file padhta hai aur uski values <code>process.env</code> mein daal deta hai.<br><br>Agar ye line neeche hoti, to jo bhi file load hote hi <code>process.env</code> padhti, use <code>undefined</code> milta.",
+   s:["node server.js","dotenv.config()"]},
+  {f:".env", l:[1,2,3], k:"cfg", t:".env ki values process.env mein aa gayi",
+   d:"Ab poore app mein kahin bhi <code>process.env.PORT</code> likhoge to <code>\"5000\"</code> milega. Dhyaan do, ye hamesha <b>string</b> hoti hain, number nahi.<br><br>Ye file secret hai, isliye <code>.gitignore</code> mein rehti hai aur GitHub pe nahi jaati.",
+   s:["node server.js","dotenv.config()","  .env padh raha hai"]},
+  {f:"server.js", l:[3], k:"req", t:"require('./src/app.js') — ab app.js ki baari",
+   d:"Yahan Node <b>ruk jaata hai</b> aur app.js ko upar se neeche poora chalata hai. Jab tak app.js khatam hoke kuch export nahi karti, tab tak server.js ki line 4 nahi chalegi.<br><br>Yaad rakho: <b>require = \"jaao us file ko chalao, aur jo parcel (module.exports) woh de, woh le aao.\"</b>",
+   s:["node server.js","require('./src/app.js')"]},
+  {f:"src/app.js", l:[2,3,4], k:"req", t:"express, cors, morgan load hue",
+   d:"Ye teeno <b>node_modules</b> folder se aate hain, jo <code>npm install</code> se bana tha. Naam ke aage <code>./</code> nahi hai, isliye Node samajh jaata hai ki ye koi package hai, tumhari apni file nahi."},
+  {f:"src/app.js", l:[5], k:"req", t:"errorMiddleware file require hui",
+   d:"<code>./middlewares/errorMiddleware</code> — aage <code>./</code> hai, matlab tumhari apni file. Node ab us file mein jump karega. app.js yahin ruki rahegi.",
+   s:["node server.js","require(app.js)","require(errorMiddleware.js)"]},
+  {f:"src/middlewares/errorMiddleware.js", l:[4,11,20], k:"def", t:"Functions BANE, par CHALE nahi",
+   d:"Bahut important baat, bhai: <code>notFound</code> aur <code>errorHandler</code> abhi sirf <b>define</b> hue hain — jaise recipe likh li, khana nahi banaya. Inke andar ka code (line 5–7 aur 12–17) abhi <b>nahi</b> chala. Woh tab chalega jab koi request aayegi.<br><br>Line 20 pe dono export hue aur wapas app.js mein pahunch gaye."},
+  {f:"src/app.js", l:[7], k:"call", t:"const app = express()",
+   d:"<code>express()</code> call hua aur ek <b>app</b> object mila. Yahi tumhara poora server hai — isi pe saare middleware aur routes lagenge.",
+   s:["node server.js","require(app.js)"]},
+  {f:"src/app.js", l:[9,10,11], k:"reg", t:"Teeno middleware list mein register hue",
+   d:"<code>cors()</code>, <code>express.json()</code>, <code>morgan('dev')</code> — ye yahan call hote hain aur har ek ek <b>middleware function</b> wapas deta hai. <code>app.use()</code> us function ko Express ki <b>list</b> mein daal deta hai.<br><br>Abhi koi request nahi aayi, to ye chalenge nahi — bas line mein khade ho gaye. Jis order mein likha, usi order mein baad mein chalenge."},
+  {f:"src/app.js", l:[14], k:"reg", t:"/health route register hua",
+   d:"Express ne note kar liya: \"GET /health aaye to ye chhota arrow function chalana.\" Function abhi chala nahi, sirf yaad rakha gaya."},
+  {f:"src/app.js", l:[15], k:"req", t:"userRoutes abhi load hoga — startup pe hi!",
+   d:"Bahut log sochte hain ki route file request aane pe load hoti hai. <b>Nahi.</b> Ye line abhi, server start hote waqt chal rahi hai, isliye <code>require('./routes/userRoutes')</code> abhi chalega aur Node userRoutes.js mein jump karega.",
+   s:["node server.js","require(app.js)","require(userRoutes.js)"]},
+  {f:"src/routes/userRoutes.js", l:[2,3], k:"call", t:"express.Router() — ek mini app",
+   d:"Router ek chhota Express app hai jo sirf users wale routes sambhalega. Isse app.js saaf rehta hai aur har feature (users, products, orders) ki alag route file ban sakti hai."},
+  {f:"src/routes/userRoutes.js", l:[4], k:"req", t:"Controller require hua",
+   d:"Route ko pata hona chahiye ki kaunsa function chalana hai, isliye woh controller file mangwata hai. Node ab userController.js mein jump karega.",
+   s:["node server.js","require(app.js)","require(userRoutes.js)","require(userController.js)"]},
+  {f:"src/controllers/userController.js", l:[2], k:"req", t:"Controller ne Model require kiya",
+   d:"Controller ko database se baat karni hai, jiske liye <b>User model</b> chahiye. Ek aur jump — ab userModel.js.<br><br>Neeche <b>Call stack</b> dekho, chain kitni gehri ho gayi: server.js → app.js → userRoutes.js → userController.js → userModel.js.",
+   s:["node server.js","require(app.js)","require(userRoutes.js)","require(userController.js)","require(userModel.js)"]},
+  {f:"src/models/userModel.js", l:[2].concat(R(4,16)), k:"def", t:"Schema bana — data ka blueprint",
+   d:"Pehle <code>mongoose</code> package load hua. Phir schema bana jo batata hai ki har user mein kya hoga: <code>name</code> (String, zaroori), <code>email</code> (String, zaroori, unique).<br><br><code>timestamps: true</code> ki wajah se <code>createdAt</code> aur <code>updatedAt</code> khud jud jaayenge."},
+  {f:"src/models/userModel.js", l:[18], k:"exp", t:"User model bana aur export hua",
+   d:"<code>mongoose.model('User', userSchema)</code> se <b>User</b> model bana. Isko free mein methods milte hain: <code>find()</code>, <code>create()</code>, <code>findById()</code> waghera.<br><br>Mazedaar baat: DB se abhi connect bhi nahi hua, phir bhi model ban gaya. Mongoose baad mein ise connection se jod deta hai. Ye <b>sabse pehli file hai jo poori khatam hui</b>. Ab wapas controller mein."},
+  {f:"src/controllers/userController.js", l:[5,15,30], k:"def", t:"getUsers aur createUser define hue",
+   d:"Phir wahi baat: dono functions sirf <b>bane</b>, chale nahi. Line 30 pe dono export hue aur wapas userRoutes.js ke paas gaye.",
+   s:["node server.js","require(app.js)","require(userRoutes.js)","require(userController.js)"]},
+  {f:"src/routes/userRoutes.js", l:[6,7,9], k:"reg", t:"getUsers likha hai, getUsers() nahi!",
+   d:"<code>router.get('/', getUsers)</code> mein brackets <code>()</code> nahi hain. Matlab function <b>call nahi kiya</b>, sirf Express ko <b>de diya</b>: \"jab GET aaye to tum ise call kar dena.\"<br><br>Agar <code>getUsers()</code> likhte to ye abhi startup pe hi chal jaata — galat. Line 9 pe router export hua → wapas app.js.",
+   s:["node server.js","require(app.js)","require(userRoutes.js)"]},
+  {f:"src/app.js", l:[15], k:"reg", t:"Router /api/users pe lag gaya",
+   d:"Ab <code>require</code> ne router lauta diya, aur <code>app.use('/api/users', router)</code> ne use lagaya. Matlab: jo bhi URL <code>/api/users</code> se shuru ho, woh is router ke paas jaayega.",
+   s:["node server.js","require(app.js)"]},
+  {f:"src/app.js", l:[18,19], k:"reg", t:"Error middleware sabse last mein",
+   d:"<code>notFound</code> aur <code>errorHandler</code> list ke end mein lage. Kyun last? Request pehle saare routes check karegi. Kisi route ne jawab nahi diya, tabhi notFound tak pahunchegi.<br><br>Agar notFound upar hota, to <b>har request</b> 404 ho jaati."},
+  {f:"src/app.js", l:[21], k:"exp", t:"app.js khatam — app export hua",
+   d:"<code>module.exports = app</code> — woh app object, jisme poori list ready hai, wapas server.js ki line 3 pe <code>app</code> variable mein chala gaya.",
+   s:["node server.js"]},
+  {f:"server.js", l:[4], k:"req", t:"Ab db.js require hua",
+   d:"app.js ka kaam khatam hua, tab jaake line 4 chali. Node db.js mein jump karega.",
+   s:["node server.js","require(db.js)"]},
+  {f:"src/config/db.js", l:[2,4,14], k:"def", t:"connectDB define hua, chala nahi",
+   d:"<code>mongoose</code> pehle hi userModel.js mein load ho chuka tha, isliye Node use <b>cache</b> se de deta hai, dobara load nahi karta. Isi wajah se model aur connection ek hi mongoose share karte hain.<br><br><code>connectDB</code> bana aur export hua. Database se abhi bhi connect <b>nahi</b> hua."},
+  {f:"server.js", l:[6], k:"cfg", t:"PORT set hua",
+   d:"<code>process.env.PORT</code> mein <code>\"5000\"</code> hai (dotenv ki wajah se). Agar .env mein PORT na hota, to <code>||</code> ki wajah se 5000 use hota.",
+   s:["node server.js"]},
+  {f:"server.js", l:[8,14], k:"def", t:"startServer define hua",
+   d:"Ek aur function bana, abhi chala nahi. <code>async</code> isliye lagaya kyunki iske andar <code>await</code> use hoga."},
+  {f:"server.js", l:[16], k:"call", t:"startServer() — asli kaam ab shuru",
+   d:"Ab tak sirf <b>taiyaari</b> thi: files load hui, functions bane, list bani. Ye pehla function <b>call</b> hai jo sach mein server chalayega.",
+   s:["node server.js","startServer()"]},
+  {f:"server.js", l:[9], k:"call", t:"await connectDB()",
+   d:"Pehle database! <code>await</code> ka matlab: \"jab tak DB connect na ho jaaye, is function mein aage mat badho.\" Isliye <code>app.listen</code> abhi nahi chalega.",
+   s:["node server.js","startServer()","connectDB()"]},
+  {f:"src/config/db.js", l:[6], k:"db", t:"mongoose.connect(DATABASE_URL)",
+   d:"<code>process.env.DATABASE_URL</code> = <code>mongodb://localhost:27017/mydatabase</code>. Mongoose is address pe MongoDB se connection banata hai. Thoda time lagta hai, isliye <code>await</code>.",
+   s:["node server.js","startServer()","connectDB()","mongoose.connect()"]},
+  {x:{g:"mongo",icon:"🍃",title:"MongoDB",body:"Connection request aayi…\n✓ Connected: localhost:27017/mydatabase",cls:"ok"}, k:"db", t:"MongoDB ne haan bola",
+   d:"Tumhare computer pe port 27017 pe chal raha MongoDB connection accept kar leta hai. Agar MongoDB band hota to kya hota? Woh <b>Startup pe DB band</b> wale scenario mein dekho."},
+  {f:"src/config/db.js", l:[7], k:"log", t:"🍃 MongoDB Connected",
+   d:"Connection ho gaya, to <code>console.log</code> chala. Koi error nahi aaya, isliye <code>catch</code> wala hissa poora skip. connectDB khatam → control wapas server.js mein.",
+   s:["node server.js","startServer()","connectDB()"], o:"🍃 MongoDB Connected: localhost"},
+  {f:"server.js", l:[11], k:"call", t:"app.listen(PORT) — darwaza khula",
+   d:"Ab server port 5000 pe <b>listen</b> karna shuru karta hai. Matlab koi bhi <code>http://localhost:5000</code> pe request bhejega to Express use pakdega.",
+   s:["node server.js","startServer()","app.listen(5000)"]},
+  {f:"server.js", l:[12], k:"log", t:"🚀 Server running!",
+   d:"Port successfully khulte hi <code>app.listen</code> ka callback (arrow function) chalta hai aur ye message print hota hai. Callback = \"kaam ho jaaye to ye chala dena.\"",
+   o:"🚀 Server running in development mode on port 5000"},
+  {x:{g:"term",icon:"✅",title:"Server ready — requests ka intezaar",body:"Order yaad kar lo:\n1. npm run dev → nodemon → server.js\n2. dotenv (.env load)\n3. app.js → errorMiddleware, userRoutes → controller → model\n4. db.js\n5. startServer()\n6. connectDB() → MongoDB\n7. app.listen() → 🚀",cls:"ok"}, k:"done", t:"Taiyaari poori",
+   d:"Ye poora process <b>sirf ek baar</b> hota hai (ya jab nodemon restart kare). Ab server chup-chaap baitha request ka wait karega.<br><br>Upar agla tab kholo: <b>GET /api/users</b> — dekho request aane pe kya hota hai.",
+   s:["server listening on :5000"]}
+  ]},
+
+/* ===== 2. GET ===== */
+{ id:"get", emoji:"📥", name:"GET /api/users", sub:"Saare users mangwao — sab sahi",
+  intro:"Server pehle se chal raha hai. Ab client saare users maang raha hai. Koi file dobara load nahi hogi — startup pe bani list hi chalegi.",
+  pre:BOOT, respEmpty:"Abhi tak client ko kuch nahi gaya.",
+  steps:[
+  {x:{g:"client",icon:"📮",title:"Postman / Browser",body:"GET http://localhost:5000/api/users"}, k:"inreq", t:"Client ne request bheji",
+   d:"Postman (ya tumhare frontend) ne GET request bheji. <code>app.listen</code> ne jo port khola tha, wahan Node ne request pakdi aur Express ko de di.", s:["client → localhost:5000"]},
+  {f:"src/app.js", l:[9,10,11,14,15,18,19], k:"call", t:"Express ne apni list nikaali",
+   d:"Request aate hi Express us list ko <b>upar se neeche</b> ek-ek karke chalata hai jo startup pe bani thi. Har station ke paas teen raaste hain: <code>next()</code> bolke aage bhejo, khud response bhej do, ya <code>next(error)</code> bolke error handler ko bhejo.", s:EX},
+  {f:"src/app.js", l:[9], k:"mw", t:"1. cors() chala",
+   d:"Response pe ek header jod diya (<code>Access-Control-Allow-Origin: *</code>), taaki dusre address pe chal raha frontend, jaise React on <code>localhost:3000</code>, ye response padh sake. Phir <code>next()</code>.", s:["Express","cors()"]},
+  {f:"src/app.js", l:[10], k:"mw", t:"2. express.json() chala",
+   d:"Ye request ki body padh ke JSON ko JavaScript object banata hai. GET request mein body hoti hi nahi, to <code>req.body</code> khaali <code>{}</code> reh gaya. Phir <code>next()</code>.", s:["Express","express.json()"]},
+  {f:"src/app.js", l:[11], k:"mw", t:"3. morgan chala — par print nahi kiya",
+   d:"Morgan ne stopwatch start kiya aur bola: \"jab response khatam hoga, tab log print karunga.\" Isliye terminal mein abhi kuch nahi aaya. Phir <code>next()</code>.", s:["Express","morgan()"]},
+  {f:"src/app.js", l:[14], k:"skip", t:"/health? Nahi → skip",
+   d:"URL <code>/api/users</code> hai, <code>/health</code> nahi. Match nahi hua, Express ne ise chhod ke agli line dekhi.", s:EX},
+  {f:"src/app.js", l:[15], k:"match", t:"/api/users? Haan → router ko diya",
+   d:"URL <code>/api/users</code> se shuru hota hai. Express request ko userRoutes wale router ko de deta hai.<br><br>Router ke andar URL ka <code>/api/users</code> wala hissa hata diya jaata hai, isliye router ko bacha hua path sirf <code>/</code> dikhta hai.", s:RT},
+  {f:"src/routes/userRoutes.js", l:[6], k:"match", t:"router.get('/') match → getUsers call",
+   d:"Method GET hai, path <code>/</code> hai — dono match. Ab <b>Express khud</b> <code>getUsers(req, res, next)</code> call karta hai. Yahi woh function hai jo startup pe sirf \"diya\" tha.", s:["Express","router","getUsers(req, res, next)"]},
+  {f:"src/controllers/userController.js", l:[7], k:"db", t:"await User.find()",
+   d:"Controller ne Model se kaha: \"saare users laao.\" <code>await</code> ki wajah se <b>ye function</b> yahin rukta hai jab tak DB jawab na de. Poora server nahi rukta — Node is beech doosri requests bhi sambhal sakta hai.", s:["Express","router","getUsers()","User.find()"]},
+  {f:"src/models/userModel.js", l:[18], k:"db", t:"Model ne query banayi",
+   d:"<code>User</code> model ko pata hai ki uska data <b>users</b> collection mein hai — Mongoose ne \"User\" naam ko khud chhota aur plural karke \"users\" bana diya. Bina filter ke <code>find()</code> = saare documents."},
+  {x:{g:"mongo",icon:"🍃",title:"MongoDB",body:"db.users.find({})\n→ 2 documents mile: Rahul, Priya",cls:"ok"}, k:"db", t:"MongoDB ne data bheja",
+   d:"Database ne users collection ke saare documents ek array mein wapas bheje. Ab controller ke <code>users</code> variable mein ye array aa gaya aur <code>await</code> ke aage ka code chalega."},
+  {f:"src/controllers/userController.js", l:[8], k:"res", t:"res.status(200).json(users)",
+   d:"<code>200</code> = OK. <code>.json()</code> array ko JSON text banake client ko bhej deta hai.<br><br>Response jaate hi <b>yatra khatam</b>. Kisi ne <code>next()</code> nahi bulaya, isliye notFound aur errorHandler tak request pahunchi hi nahi. <code>catch</code> bhi skip.",
+   s:["Express","router","getUsers()"], r:{c:200,t:"OK",b:"[\n"+U_RAHUL+",\n"+U_PRIYA+"\n]"}},
+  {x:{g:"term",icon:"📝",title:"morgan",body:"Response finish hua → ab log karo"}, k:"log", t:"Ab morgan ne log print kiya",
+   d:"Response poora gaya, tab morgan jaaga aur terminal mein ek line likhi: method, URL, status code, kitna time laga, aur response kitne bytes ka tha.", o:"GET /api/users 200 12.432 ms - 325"},
+  {x:{g:"client",icon:"🎉",title:"Client ko data mil gaya",body:"Client → cors → express.json → morgan\n→ /health ✗ → /api/users ✓ → router.get\n→ getUsers → User.find → MongoDB\n→ res.json(200) → Client",cls:"ok"}, k:"done", t:"Poori yatra ek nazar mein",
+   d:"Dekha? Request ke time koi file load nahi hui, sirf functions chale. Startup pe jo taiyaari hui thi, uska fayda yahan mila.", s:["(request khatam)"]}
+  ]},
+
+/* ===== 3. POST ===== */
+{ id:"post", emoji:"➕", name:"POST /api/users", sub:"Naya user save karo",
+  intro:"Is baar client data bhej raha hai. Dekho express.json() kaise body ko req.body banata hai, aur model save karne se pehle kya check karta hai.",
+  pre:BOOT, respEmpty:"Abhi tak client ko kuch nahi gaya.",
+  steps:[
+  {x:{g:"client",icon:"📮",title:"Postman",body:'POST http://localhost:5000/api/users\nContent-Type: application/json\n\n{\n  "name": "Aman",\n  "email": "aman@gmail.com"\n}'}, k:"inreq", t:"Client ne naya user bheja",
+   d:"Is request ke saath <b>body</b> bhi hai. Header <code>Content-Type: application/json</code> Express ko batata hai ki body JSON format mein hai.", s:["client → localhost:5000"]},
+  {f:"src/app.js", l:[9], k:"mw", t:"1. cors() → next()", d:"Header joda, aage bheja. Har request pe same kaam.", s:["Express","cors()"]},
+  {f:"src/app.js", l:[10], k:"mw", t:"2. express.json() — is baar hero yahi hai",
+   d:"Body network se <b>raw text</b> ki tarah aati hai. <code>express.json()</code> use padh ke JavaScript object banata hai aur <code>req.body</code> mein rakh deta hai:<br><code>req.body = { name: 'Aman', email: 'aman@gmail.com' }</code><br><br>Ye line app.js se hata do, to controller mein <code>req.body</code> <b>undefined</b> milega.", s:["Express","express.json()"]},
+  {f:"src/app.js", l:[11], k:"mw", t:"3. morgan → stopwatch on → next()", d:"Log baad mein aayega.", s:["Express","morgan()"]},
+  {f:"src/app.js", l:[14], k:"skip", t:"/health → skip", d:"Path bhi alag hai aur method bhi (POST, GET nahi). Skip.", s:EX},
+  {f:"src/app.js", l:[15], k:"match", t:"/api/users → router", d:"Prefix match hua, request router ke paas gayi. Router ko path <code>/</code> dikhta hai.", s:RT},
+  {f:"src/routes/userRoutes.js", l:[6], k:"skip", t:"router.get('/')? Method GET nahi → skip",
+   d:"Path <code>/</code> to match hai, par ye route sirf <b>GET</b> ke liye hai aur request <b>POST</b> hai. Router agli line pe jaata hai. Route match ke liye <b>method aur path dono</b> milne chahiye."},
+  {f:"src/routes/userRoutes.js", l:[7], k:"match", t:"router.post('/') match → createUser call",
+   d:"POST aur <code>/</code> dono match. Express ne <code>createUser(req, res, next)</code> call kiya.", s:["Express","router","createUser(req, res, next)"]},
+  {f:"src/controllers/userController.js", l:[17], k:"call", t:"req.body se name aur email nikale",
+   d:"Ye <b>destructuring</b> hai — <code>const name = req.body.name</code> aur <code>const email = req.body.email</code> ka chhota version. Ab <code>name = \"Aman\"</code>, <code>email = \"aman@gmail.com\"</code>."},
+  {f:"src/controllers/userController.js", l:[19], k:"check", t:"Validation: dono hain? Haan",
+   d:"<code>!name || !email</code> ka matlab: \"name nahi hai YA email nahi hai\". Dono hain, to condition false → <code>if</code> ke andar nahi gaye, line 20 skip."},
+  {f:"src/controllers/userController.js", l:[23], k:"db", t:"await User.create({ name, email })",
+   d:"Model ko bola: \"ye naya user save karo.\" Save hone tak ye function wait karega.", s:["Express","router","createUser()","User.create()"]},
+  {f:"src/models/userModel.js", l:R(4,16), k:"check", t:"Schema ne data check kiya",
+   d:"Save se pehle Mongoose schema se milata hai: name String hai, email String hai, dono required the aur dono mile. <code>timestamps</code> ki wajah se <code>createdAt</code> aur <code>updatedAt</code> jud gaye, aur ek unique <code>_id</code> bhi ban gaya."},
+  {x:{g:"mongo",icon:"🍃",title:"MongoDB",body:"db.users.insertOne({ name: 'Aman', … })\nunique email check ✓\n→ saved!",cls:"ok"}, k:"db", t:"MongoDB mein save ho gaya",
+   d:"<code>aman@gmail.com</code> pehle se nahi tha, to <code>unique</code> rule pass hua aur document save ho gaya. Saved document wapas <code>newUser</code> variable mein aaya."},
+  {f:"src/controllers/userController.js", l:[24], k:"res", t:"res.status(201).json(newUser)",
+   d:"<code>201</code> = \"Created\". Naya resource bana hai to 200 ki jagah 201 bhejna best practice hai. Response gaya, yatra khatam.",
+   s:["Express","router","createUser()"], r:{c:201,t:"Created",b:'{\n  "name": "Aman",\n  "email": "aman@gmail.com",\n  "_id": "66f3d0e2a7c9b1f4e8a2c310",\n  "createdAt": "2026-09-30T06:41:27.512Z",\n  "updatedAt": "2026-09-30T06:41:27.512Z",\n  "__v": 0\n}'}},
+  {x:{g:"term",icon:"📝",title:"morgan",body:"Response finish → log"}, k:"log", t:"morgan ne log kiya",
+   d:"Is baar time zyada laga kyunki database mein <b>likhna</b> padta hai, sirf padhne se thoda bhaari kaam hai.", o:"POST /api/users 201 45.110 ms - 159"},
+  {x:{g:"client",icon:"🎉",title:"User ban gaya",body:"Client → cors → express.json (body → req.body)\n→ morgan → /api/users → router.get ✗ → router.post ✓\n→ createUser → validation ✓ → User.create\n→ schema check → MongoDB → res.json(201) → Client",cls:"ok"}, k:"done", t:"Poori yatra ek nazar mein",
+   d:"Ab GET /api/users dobara chalao to teesra user <b>Aman</b> bhi aayega.", s:["(request khatam)"]}
+  ]},
+
+/* ===== 4. 400 ===== */
+{ id:"bad", emoji:"⚠️", name:"POST bina email", sub:"Validation fail → 400",
+  intro:"Client ne email bhejna bhool gaya. Dekho kaun pakadta hai, aur return keyword itna zaroori kyun hai.",
+  pre:BOOT, respEmpty:"Abhi tak client ko kuch nahi gaya.",
+  steps:[
+  {x:{g:"client",icon:"📮",title:"Postman",body:'POST http://localhost:5000/api/users\nContent-Type: application/json\n\n{\n  "name": "Aman"\n}'}, k:"inreq", t:"Client ne adhoora data bheja",
+   d:"Body mein email hai hi nahi. Dekhte hain request kahan rukti hai.", s:["client → localhost:5000"]},
+  {f:"src/app.js", l:[9,10,11], k:"mw", t:"cors → express.json → morgan",
+   d:"Teeno ne wahi kaam kiya jo hamesha karte hain. <code>express.json()</code> ne body parse ki: <code>req.body = { name: 'Aman' }</code>. Email ka naam-o-nishaan nahi.", s:["Express","cors → json → morgan"]},
+  {f:"src/app.js", l:[14,15], k:"match", t:"/health skip → /api/users match → router", d:"Wahi raasta jo sahi POST mein tha.", s:RT},
+  {f:"src/routes/userRoutes.js", l:[7], k:"match", t:"router.post → createUser",
+   d:"router.get skip hua (method GET nahi), router.post match hua. Express ne <code>createUser</code> call kiya.", s:["Express","router","createUser(req, res, next)"]},
+  {f:"src/controllers/userController.js", l:[17], k:"call", t:"name = \"Aman\", email = undefined",
+   d:"<code>req.body.email</code> exist hi nahi karta, to <code>email</code> ki value <code>undefined</code> ho gayi. JavaScript yahan error nahi deta — bas undefined de deta hai."},
+  {f:"src/controllers/userController.js", l:[19], k:"check", t:"!email → true → if ke andar",
+   d:"<code>undefined</code> \"falsy\" hota hai, to <code>!email</code> = <code>true</code>. Poori condition true → andar gaye."},
+  {f:"src/controllers/userController.js", l:[20], k:"res", t:"return res.status(400).json(…)",
+   d:"<code>400</code> = \"Bad Request\", galti client ki hai.<br><br><b>return bahut zaroori hai.</b> Iske bina function aage line 23 tak chalta, save try karta, fail hota, aur errorHandler dobara response bhejne ki koshish karta → <code>Cannot set headers after they are sent to the client</code>.<br><br>Dhyaan do: DB tak gaye hi nahi, aur errorHandler bhi nahi chala — ye error humne controller mein khud sambhal liya.",
+   r:{c:400,t:"Bad Request",b:'{\n  "message": "Please provide both name and email"\n}'}},
+  {x:{g:"term",icon:"📝",title:"morgan",body:"Response finish → log"}, k:"log", t:"morgan ne log kiya",
+   d:"Sirf 2 ms — kyunki database tak jaana hi nahi pada. Validation hamesha DB call se <b>pehle</b> karo, faltu kaam bachta hai.", o:"POST /api/users 400 2.315 ms - 48"},
+  {x:{g:"client",icon:"🧭",title:"Agar ye check na hota?",body:"Mongoose schema bhi pakad leta (required: true)\n→ par woh error throw karta → catch → next(error)\n→ errorHandler → 500 Server Error\n\nApna check = saaf 400 aur saaf message"}, k:"done", t:"Ye check kyun likha?",
+   d:"Schema bhi email na hone pe error deta, par woh <b>500</b> ban jaata — jaise galti server ki ho. Khud check karke <b>400</b> bhejna client ko sahi baat batata hai.", s:["(request khatam)"]}
+  ]},
+
+/* ===== 5. 404 ===== */
+{ id:"nf", emoji:"❓", name:"Galat route", sub:"GET /api/products → 404",
+  intro:"Humne kabhi /api/products banaya hi nahi. Dekho notFound aur errorHandler milke kaise saaf JSON error bhejte hain.",
+  pre:BOOT, respEmpty:"Abhi tak client ko kuch nahi gaya.",
+  steps:[
+  {x:{g:"client",icon:"📮",title:"Postman",body:"GET http://localhost:5000/api/products"}, k:"inreq", t:"Aisi route maangi jo exist hi nahi karti",
+   d:"Server ke paas <code>/api/products</code> ka koi route nahi hai. Dekhte hain Express kya karta hai.", s:["client → localhost:5000"]},
+  {f:"src/app.js", l:[9,10,11], k:"mw", t:"cors → express.json → morgan → next()", d:"Pehli teen stations har request pe chalti hain, route kuch bhi ho.", s:["Express","cors → json → morgan"]},
+  {f:"src/app.js", l:[14], k:"skip", t:"/health? Nahi → skip", d:"Match nahi.", s:EX},
+  {f:"src/app.js", l:[15], k:"skip", t:"/api/users? Nahi → skip",
+   d:"<code>/api/products</code> ≠ <code>/api/users</code>, to router ke andar jaana hi nahi pada.<br><br>(Agar URL <code>/api/users/xyz</code> hota to router ke andar jaata, wahan koi route match na hota, aur router khud <code>next()</code> bolke bahar bhej deta. Result wahi.)"},
+  {f:"src/app.js", l:[18], k:"match", t:"notFound — yahan tak aana matlab kisi ne jawab nahi diya",
+   d:"<code>app.use(notFound)</code> mein koi path nahi diya, matlab <b>har request</b> jo yahan tak pahunche, woh isme jaayegi. Aur yahan wahi pahunchti hai jiska kisi route ne jawab nahi diya.", s:["Express","notFound(req, res, next)"]},
+  {f:"src/middlewares/errorMiddleware.js", l:[5], k:"err", t:"Naya Error object bana",
+   d:"<code>req.originalUrl</code> = <code>/api/products</code>, to message bana: <code>Not Found - /api/products</code>. Abhi error sirf ek object hai, kisi ko bheja nahi."},
+  {f:"src/middlewares/errorMiddleware.js", l:[6], k:"err", t:"res.status(404) — sirf status set kiya",
+   d:"Yahan <code>.json()</code> nahi lagaya, isliye response <b>abhi gaya nahi</b>. Sirf status code 404 set karke rakh diya, taaki aage errorHandler use padh sake."},
+  {f:"src/middlewares/errorMiddleware.js", l:[7], k:"err", t:"next(error) — laal jhandi",
+   d:"Normal <code>next()</code> = \"agli station chalao\". Par <code>next(error)</code> = \"error hai! Saare normal middleware chhodo aur seedha <b>error handler</b> pe jaao.\""},
+  {f:"src/app.js", l:[19], k:"match", t:"Express ne errorHandler dhoondha",
+   d:"Express error handler ko kaise pehchanta hai? <b>4 parameters</b> se: <code>(err, req, res, next)</code>. Normal middleware mein 3 hote hain. Isliye ye 4th parameter kabhi mat hatana, bhale <code>next</code> use na ho.", s:["Express","errorHandler(err, req, res, next)"]},
+  {f:"src/middlewares/errorMiddleware.js", l:[12], k:"check", t:"statusCode decide hua → 404",
+   d:"<code>res.statusCode</code> abhi 404 hai (notFound ne set kiya tha). Ye 200 nahi hai, to wahi 404 rakha gaya."},
+  {f:"src/middlewares/errorMiddleware.js", l:R(14,17), k:"res", t:"Error JSON bheja",
+   d:"<code>message</code> mein error ka message, aur <code>stack</code> mein ye ki error code mein kahan bana. <code>NODE_ENV</code> = development hai, isliye stack dikh raha hai.<br><br>Production mein stack <code>null</code> hoga — bahar walon ko apne code ki andar ki baatein nahi dikhani.",
+   r:{c:404,t:"Not Found",b:'{\n  "message": "Not Found - /api/products",\n  "stack": "Error: Not Found - /api/products\\n    at notFound (/my-node-app/src/middlewares/errorMiddleware.js:5:17)\\n    at Layer.handle [as handle_request] (…/express/lib/router/layer.js:95:5)\\n    …"\n}'}},
+  {x:{g:"term",icon:"📝",title:"morgan",body:"Response finish → log"}, k:"log", t:"morgan ne log kiya", d:"Terminal mein 404 dikh gaya — ab tumhe turant pata chalega ki client galat URL maar raha hai.", o:"GET /api/products 404 1.842 ms - 486"},
+  {x:{g:"client",icon:"🧭",title:"Poori yatra",body:"Client → cors → json → morgan\n→ /health ✗ → /api/users ✗\n→ notFound (404 set) → next(error)\n→ errorHandler → res.json(404) → Client"}, k:"done", t:"Kaam ka batwara",
+   d:"<b>notFound</b> ka kaam: error banana aur status set karna. <b>errorHandler</b> ka kaam: response bhejna. Isse saare errors ek hi format mein jaate hain.", s:["(request khatam)"]}
+  ]},
+
+/* ===== 6. 500 ===== */
+{ id:"dberr", emoji:"💥", name:"Request pe DB error", sub:"MongoDB gayab → 500",
+  intro:"Server chal raha tha, par beech mein MongoDB band ho gaya. Dekho try/catch aur next(error) kaise error ko errorHandler tak le jaate hain.",
+  pre:BOOT, respEmpty:"Abhi tak client ko kuch nahi gaya.",
+  steps:[
+  {x:{g:"client",icon:"📮",title:"Postman",body:"GET http://localhost:5000/api/users\n\n(maan lo kisi ne beech mein MongoDB band kar diya)"}, k:"inreq", t:"Request aayi — par DB gayab hai",
+   d:"Request ko ye pata nahi ki database band hai. Woh apne normal raaste pe chalegi.", s:["client → localhost:5000"]},
+  {f:"src/app.js", l:[9,10,11,15], k:"mw", t:"cors → json → morgan → /api/users → router",
+   d:"Shuru ka raasta bilkul GET wale scenario jaisa.", s:RT},
+  {f:"src/routes/userRoutes.js", l:[6], k:"match", t:"router.get → getUsers call", d:"Match hua, Express ne getUsers call kiya.", s:["Express","router","getUsers(req, res, next)"]},
+  {f:"src/controllers/userController.js", l:[7], k:"db", t:"await User.find() — wait… wait…",
+   d:"Mongoose query bhejne ki koshish karta hai, par connection nahi hai. Woh thodi der query ko <b>rok ke</b> rakhta hai (buffering), is ummeed mein ki connection wapas aa jaaye.", s:["Express","router","getUsers()","User.find()"]},
+  {x:{g:"mongo",icon:"💥",title:"Mongoose ne error throw kiya",body:"MongooseError:\nOperation `users.find()` buffering timed out after 10000ms",cls:"bad"}, k:"err", t:"10 second baad error throw hua",
+   d:"Connection wapas nahi aaya, to Mongoose ne haar maan li aur <b>error throw</b> kar diya. Ab dekhna hai ki ise pakadta kaun hai."},
+  {f:"src/controllers/userController.js", l:[9], k:"err", t:"catch (error) ne pakda",
+   d:"<code>try</code> ke andar error aate hi JavaScript baaki <code>try</code> ka code — line 8, <code>res.json</code> — <b>skip</b> karke seedha <code>catch</code> mein kood jaata hai.", s:["Express","router","getUsers()"]},
+  {f:"src/controllers/userController.js", l:[10], k:"err", t:"next(error) — \"manager ko bhejo\"",
+   d:"Controller khud error response nahi bana raha, error ko global handler ko de diya. Isse har controller mein alag-alag error code likhne ki zaroorat nahi padti.<br><br>Agar try/catch na hota, to ye error kisi ke haath nahi aata aur request atak jaati."},
+  {f:"src/app.js", l:[18,19], k:"skip", t:"notFound skip → errorHandler",
+   d:"Express list mein aage dekhta hai. <code>notFound</code> ke 3 parameters hain, yaani normal middleware — error ke time <b>skip</b>. <code>errorHandler</code> ke 4 hain, to wahi chalega.", s:["Express","errorHandler(err, req, res, next)"]},
+  {f:"src/middlewares/errorMiddleware.js", l:[12], k:"check", t:"statusCode 200 tha → 500 bana",
+   d:"Is baar kisi ne status set nahi kiya tha, to <code>res.statusCode</code> default <b>200</b> hai. Error ke saath 200 bhejna jhooth hoga (\"sab theek hai\"), isliye ye line use <b>500</b> (Server Error) bana deti hai. Line 12 isi kaam ke liye hai."},
+  {f:"src/middlewares/errorMiddleware.js", l:R(14,17), k:"res", t:"500 ka JSON error gaya",
+   d:"Wahi format jo 404 mein tha — yahi global error handler ka fayda hai. Frontend ko hamesha <code>message</code> field milegi.",
+   r:{c:500,t:"Internal Server Error",b:'{\n  "message": "Operation `users.find()` buffering timed out after 10000ms",\n  "stack": "MongooseError: Operation `users.find()` buffering timed out after 10000ms\\n    at Timeout.<anonymous> (…/mongoose/lib/drivers/node-mongodb-native/collection.js:…)\\n    …"\n}'}},
+  {x:{g:"term",icon:"📝",title:"morgan",body:"Response finish → log"}, k:"log", t:"morgan ne log kiya",
+   d:"Time dekho — 10 second! Kyunki Mongoose itni der wait karta raha. Morgan ke time wale number se aise slow cheezein pakdi jaati hain.", o:"GET /api/users 500 10006.214 ms - 612"},
+  {x:{g:"client",icon:"🧭",title:"Poori yatra",body:"… → getUsers → User.find ✗ (throw)\n→ catch → next(error)\n→ notFound (skip, 3 params) → errorHandler\n→ 200 → 500 → res.json → Client"}, k:"done", t:"try → catch → next(error) → errorHandler",
+   d:"Ye pattern har async controller mein yaad rakhna. Baad mein <code>express-async-handler</code> se ye try/catch bhi hata sakte ho — woh andar se yahi karta hai.", s:["(request khatam)"]}
+  ]},
+
+/* ===== 7. Health ===== */
+{ id:"health", emoji:"❤️", name:"GET /health", sub:"Sabse chhota raasta",
+  intro:"Ye route sirf ye batane ke liye hai ki server zinda hai. Hosting services aur monitoring tools isse baar-baar hit karte hain.",
+  pre:BOOT, respEmpty:"Abhi tak client ko kuch nahi gaya.",
+  steps:[
+  {x:{g:"client",icon:"📮",title:"Postman",body:"GET http://localhost:5000/health"}, k:"inreq", t:"Client ne pucha: zinda ho?", d:"Na koi body, na database ka kaam.", s:["client → localhost:5000"]},
+  {f:"src/app.js", l:[9,10,11], k:"mw", t:"cors → express.json → morgan", d:"Ye teeno har request pe chalte hain.", s:["Express","cors → json → morgan"]},
+  {f:"src/app.js", l:[14], k:"res", t:"/health match → turant jawab",
+   d:"Match hua → chhota arrow function chala → <code>res.status(200).json({ status: 'OK' })</code>.<br><br>Na router, na controller, na model, na database. Response gaya aur yatra yahin khatam — line 15 aur uske neeche kuch nahi chala.",
+   s:["Express","(req, res) => …"], r:{c:200,t:"OK",b:'{\n  "status": "OK"\n}'}},
+  {x:{g:"term",icon:"📝",title:"morgan",body:"Response finish → log"}, k:"log", t:"morgan ne log kiya", d:"1 ms se bhi kam — sabse fast route.", o:"GET /health 200 0.845 ms - 15"},
+  {x:{g:"client",icon:"🧭",title:"Poori yatra",body:"Client → cors → json → morgan\n→ /health ✓ → res.json(200) → Client",cls:"ok"}, k:"done", t:"Seekh",
+   d:"Jo route list mein <b>upar</b> hai aur match ho gaya, woh jawab de deta hai aur neeche wale kabhi nahi chalte. Order hi sab kuch hai.", s:["(request khatam)"]}
+  ]},
+
+/* ===== 8. DB fail on startup ===== */
+{ id:"dbfail", emoji:"🔌", name:"Startup pe DB band", sub:"Server start hi nahi hoga",
+  intro:"Beginners ke saath sabse common: MongoDB chalu kiye bina npm run dev kar diya. Dekho process.exit(1) kyun likha tha.",
+  pre:[], respEmpty:"Server kabhi start hi nahi hua, to koi client connect nahi kar sakta.",
+  steps:[
+  {x:{g:"term",icon:"⌨️",title:"Terminal",body:"$ npm run dev\n\n(MongoDB service band hai)"}, k:"start", t:"MongoDB chalu kiye bina start kiya",
+   d:"Sab kuch normal shuru hota hai — npm → package.json → nodemon → server.js.", s:["nodemon","node server.js"], o:"$ npm run dev\n[nodemon] starting `node server.js`"},
+  {f:"server.js", l:[2,3,4], k:"req", t:"dotenv → app.js → db.js (sab load)",
+   d:"Shuru ka poora hissa <b>Server start</b> jaisa hi hai: saari files load hui, functions bane. Koi problem nahi aayi, kyunki abhi tak database ki zaroorat hi nahi padi.", s:["node server.js"]},
+  {f:"server.js", l:[16], k:"call", t:"startServer()", d:"Ab asli kaam shuru.", s:["node server.js","startServer()"]},
+  {f:"server.js", l:[9], k:"call", t:"await connectDB()", d:"Pehle database — aur yahin problem aane wali hai.", s:["node server.js","startServer()","connectDB()"]},
+  {f:"src/config/db.js", l:[6], k:"db", t:"mongoose.connect(…) — koi jawab nahi",
+   d:"Mongoose <code>localhost:27017</code> pe connect karne ki koshish karta hai, par wahan koi program sun hi nahi raha. Woh kuch der (default lagbhag 30 second) try karta rehta hai.", s:["node server.js","startServer()","connectDB()","mongoose.connect()"]},
+  {x:{g:"mongo",icon:"🔌",title:"Connection refused",body:"MongooseServerSelectionError:\nconnect ECONNREFUSED 127.0.0.1:27017",cls:"bad"}, k:"err", t:"Mongoose ne error throw kiya",
+   d:"<code>ECONNREFUSED</code> = \"connection mana kar diya\" — us port pe koi hai hi nahi. Ab <code>catch</code> ki baari."},
+  {f:"src/config/db.js", l:[8,9], k:"err", t:"catch → console.error",
+   d:"<code>try</code> se seedha <code>catch</code> mein aaye. Line 7 wala \"MongoDB Connected\" kabhi print nahi hua. Error message terminal mein laal cross ke saath aa gaya.",
+   s:["node server.js","startServer()","connectDB()"], o:"❌ Database connection failed: connect ECONNREFUSED 127.0.0.1:27017"},
+  {f:"src/config/db.js", l:[10], k:"err", t:"process.exit(1) — poora program band",
+   d:"<code>process.exit</code> Node ko <b>turant</b> band kar deta hai. <code>1</code> ka matlab \"error ki wajah se band hua\" (<code>0</code> = sab theek tha). nodemon ye dekh ke batata hai ki app crash ho gaya.", o:"[nodemon] app crashed - waiting for file changes before starting..."},
+  {f:"server.js", l:[11,12,13], k:"skip", t:"app.listen kabhi nahi chala",
+   d:"Program pehle hi band ho gaya, to port khula hi nahi. Ye <b>achhi</b> baat hai — bina database ke server khol dete to har request fail hoti. Ise \"fail fast\" kehte hain: problem ho to shuru mein hi saaf bata do.", s:["(process band)"]},
+  {x:{g:"term",icon:"🔧",title:"Theek kaise karein",body:"1. MongoDB start karo\n   (Windows: Services → MongoDB, Mac: brew services start mongodb-community,\n    ya MongoDB Compass/Atlas)\n2. Ya .env mein MongoDB Atlas ka URL daalo\n3. Koi bhi file save karo → nodemon khud restart karega",cls:"ok"}, k:"done", t:"Fix karo aur file save karo",
+   d:"nodemon \"waiting for file changes\" pe ruka hai. MongoDB chalu karke koi bhi file save karo — poora <b>Server start</b> wala flow dobara chalega, aur is baar 🚀 tak pahunchega."}
+  ]}
+];
+
+/* ---------- Highlighter ---------- */
+const TOK = /(\/\/.*$|\/\*.*?\*\/)|(`(?:[^`\\]|\\.)*`|'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")|\b(const|let|async|await|require|return|if|try|catch|new|true|false|null|module|exports)\b|\b(\d+)\b/g;
+function hl(line, lang){
+  if(lang === "env"){
+    const i = line.indexOf("=");
+    if(i < 0) return esc(line);
+    return '<span class="t-key">'+esc(line.slice(0,i))+'</span>='+'<span class="t-s">'+esc(line.slice(i+1))+'</span>';
+  }
+  let out = "", last = 0, m;
+  TOK.lastIndex = 0;
+  while((m = TOK.exec(line))){
+    out += esc(line.slice(last, m.index));
+    const cls = m[1] ? "c" : m[2] ? "s" : m[3] ? "k" : "n";
+    out += '<span class="t-'+cls+'">'+esc(m[0])+'</span>';
+    last = TOK.lastIndex;
+  }
+  return out + esc(line.slice(last));
+}
+
+/* ---------- State ---------- */
+let si = 0, cur = 0, timer = null;
+
+function buildTabs(){
+  $("tabs").innerHTML = SCN.map((s,i) =>
+    '<button class="tab" role="tab" type="button" data-i="'+i+'" aria-selected="'+(i===si)+'"><b>'+s.emoji+' '+esc(s.name)+'</b><span>'+esc(s.sub)+'</span></button>'
+  ).join("");
+}
+function buildTrack(){
+  const sc = SCN[si];
+  $("track").innerHTML = sc.steps.map((s,i) =>
+    '<button type="button" data-i="'+i+'" class="'+(s.k==="err"?"err":"")+'" aria-label="Step '+(i+1)+': '+esc(s.t)+'" title="'+(i+1)+'. '+esc(s.t)+'"></button>'
+  ).join("");
+}
+function lineLabel(l){
+  if(!l || !l.length) return "";
+  if(l.length === 1) return "Line " + l[0];
+  const mn = Math.min.apply(null,l), mx = Math.max.apply(null,l);
+  return (mx - mn + 1 === l.length) ? "Lines " + mn + "–" + mx : "Lines " + l.join(", ");
+}
+
+function render(scrollCode){
+  const sc = SCN[si], steps = sc.steps, st = steps[cur], n = steps.length;
+
+  document.querySelectorAll(".tab").forEach((b,i) => b.setAttribute("aria-selected", String(i===si)));
+  $("scnIntro").textContent = sc.intro;
+
+  /* track */
+  const tb = $("track").children;
+  for(let i=0;i<tb.length;i++){
+    tb[i].classList.toggle("done", i < cur);
+    tb[i].classList.toggle("cur", i === cur);
+    if(i === cur) tb[i].setAttribute("aria-current","step"); else tb[i].removeAttribute("aria-current");
+  }
+  const tk = $("track"), cb = tb[cur];
+  if(cb){ tk.scrollTo({left: Math.max(0, cb.offsetLeft - tk.clientWidth/2), behavior: reduceMotion ? "auto" : "smooth"}); }
+
+  /* board */
+  $("stepNo").textContent = "Step " + (cur+1) + " / " + n;
+  const tg = TAGS[st.k] || TAGS.call;
+  $("stepTag").innerHTML = '<i style="background:'+tg[1]+'"></i>' + esc(tg[0]);
+  $("stepTitle").textContent = st.t;
+  $("stepText").innerHTML = st.d;
+
+  /* code panel */
+  const body = $("codeBody");
+  if(st.f){
+    const F = FILES[st.f], on = new Set(st.l || []);
+    $("codePath").textContent = st.f;
+    $("codeLine").textContent = lineLabel(st.l);
+    body.innerHTML = '<div class="lines">' + F.lines.map((ln,i) =>
+      '<div class="ln'+(on.has(i+1)?" on":"")+'"><span class="no">'+(i+1)+'</span><span class="tx">'+(hl(ln, F.lang) || " ")+'</span></div>'
+    ).join("") + '</div>';
+    const first = body.querySelector(".ln.on");
+    if(first){
+      const top = first.offsetTop - body.clientHeight/3;
+      body.scrollTo({top: Math.max(0, top), behavior: (reduceMotion || !scrollCode) ? "auto" : "smooth"});
+    }
+  } else {
+    const x = st.x;
+    $("codePath").textContent = "Bahar ki duniya";
+    $("codeLine").textContent = x.title;
+    body.innerHTML = '<div class="ext-card '+(x.cls||"")+'"><div class="big" aria-hidden="true">'+x.icon+'</div><h4>'+esc(x.title)+'</h4><pre>'+esc(x.body)+'</pre></div>';
+    body.scrollTop = 0;
+  }
+
+  /* files tree */
+  const seen = new Set();
+  for(let i=0;i<=cur;i++){ const s = steps[i]; if(s.f) seen.add(s.f); if(s.x) seen.add("x:"+s.x.g); }
+  $("tree").innerHTML = TREE.map(r => {
+    if(!r.key) return '<div class="tree-row folder" style="padding-left:'+(6+r.d*14)+'px"><span class="dot"></span>'+esc(r.name)+'</div>';
+    const cls = (st.f===r.key ? " on" : "") + (seen.has(r.key) ? " seen" : "");
+    return '<div class="tree-row'+cls+'" style="padding-left:'+(6+r.d*14)+'px"><span class="dot"></span>'+esc(r.name)+'</div>';
+  }).join("");
+  $("ext").innerHTML = EXT.map(e => {
+    const cls = (st.x && st.x.g===e.key ? " on" : "") + (seen.has("x:"+e.key) ? " seen" : "");
+    return '<div class="tree-row'+cls+'" style="font-family:var(--body);font-size:14px"><span class="dot"></span>'+esc(e.name)+'</div>';
+  }).join("");
+
+  /* stack */
+  let stack = null;
+  for(let i=cur;i>=0;i--){ if(steps[i].s){ stack = steps[i].s; break; } }
+  stack = stack || ["node server.js"];
+  $("stack").innerHTML = stack.map((s,i) =>
+    '<li style="padding-left:'+(i*12)+'px">'+(i ? '<span class="arr">↳ </span>' : '')+esc(s)+'</li>'
+  ).join("");
+
+  /* terminal */
+  const tl = (sc.pre||[]).map(t => '<span class="old">'+esc(t)+'</span>');
+  for(let i=0;i<=cur;i++){
+    if(steps[i].o) steps[i].o.split("\n").forEach(t => tl.push('<span class="'+(i===cur?"new":"")+'">'+esc(t)+'</span>'));
+  }
+  const term = $("term");
+  term.innerHTML = tl.length ? tl.join("\n") : '<span class="old">(abhi terminal khaali hai)</span>';
+  term.scrollTop = term.scrollHeight;
+
+  /* response */
+  let r = null;
+  for(let i=cur;i>=0;i--){ if(steps[i].r){ r = steps[i].r; break; } }
+  $("resp").innerHTML = r
+    ? '<span class="status s'+Math.floor(r.c/100)+'">'+r.c+' '+esc(r.t)+'</span><pre>'+esc(r.b)+'</pre>'
+    : '<div class="empty">'+esc(sc.respEmpty)+'</div>';
+
+  /* controls */
+  $("bPrev").disabled = cur === 0;
+  $("bReset").disabled = cur === 0;
+  const last = cur === n-1;
+  $("bNext").textContent = last ? (si < SCN.length-1 ? "Agla scenario" : "Sab ho gaya 🎉") : "Aage";
+  $("bNext").disabled = last && si === SCN.length-1;
+  if(last && timer) stopAuto();
+}
+
+function go(i, scroll){ const n = SCN[si].steps.length; cur = Math.max(0, Math.min(n-1, i)); render(scroll !== false); }
+function setScn(i){ stopAuto(); si = i; cur = 0; buildTrack(); render(false); }
+function next(){
+  const n = SCN[si].steps.length;
+  if(cur < n-1) go(cur+1);
+  else if(si < SCN.length-1){ setScn(si+1); document.querySelector('.tab[data-i="'+si+'"]').scrollIntoView({block:"nearest",inline:"nearest"}); }
+}
+function prev(){ if(cur > 0) go(cur-1); }
+function stopAuto(){ if(timer){ clearInterval(timer); timer = null; } $("bAuto").textContent = "Auto chalao"; }
+function toggleAuto(){
+  if(timer){ stopAuto(); return; }
+  if(cur === SCN[si].steps.length-1) go(0);
+  $("bAuto").textContent = "Roko";
+  timer = setInterval(() => { if(cur < SCN[si].steps.length-1) go(cur+1); else stopAuto(); }, 3200);
+}
+
+$("tabs").addEventListener("click", e => { const b = e.target.closest(".tab"); if(b) setScn(+b.dataset.i); });
+$("track").addEventListener("click", e => { const b = e.target.closest("button"); if(b){ stopAuto(); go(+b.dataset.i); } });
+$("bNext").addEventListener("click", () => { stopAuto(); next(); });
+$("bPrev").addEventListener("click", () => { stopAuto(); prev(); });
+$("bReset").addEventListener("click", () => { stopAuto(); go(0); });
+$("bAuto").addEventListener("click", toggleAuto);
+document.addEventListener("keydown", e => {
+  if(e.altKey || e.ctrlKey || e.metaKey) return;
+  const t = e.target; if(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+  if(e.key === "ArrowRight"){ e.preventDefault(); stopAuto(); next(); }
+  else if(e.key === "ArrowLeft"){ e.preventDefault(); stopAuto(); prev(); }
+});
+
+buildTabs(); buildTrack(); render(false);
+
+/* ---------- Hero stop animation index ---------- */
+document.querySelectorAll(".stops").forEach((ol, k) => { ol.querySelectorAll("li").forEach((li,i) => li.style.setProperty("--i", i + k*4)); });
+
+/* ---------- Roles ---------- */
+const ROLES = [
+  ["🧑‍✈️","server.js","Poora app start karta hai: env load, files jodna, DB connect, port kholna.","Station master — subah aake sab chalu karta hai, phir darwaza kholta hai."],
+  ["🔒",".env + dotenv","Secret values (PORT, DB ka address) process.env mein daalta hai.","Station master ki taale wali diary."],
+  ["🗺️","app.js","Batata hai ki request kin middleware aur routes se, kis order mein guzregi.","Track ka naksha — kaunsi station ke baad kaunsi."],
+  ["🎫","cors()","Dusre address pe chal rahe frontend ko response padhne ki permission deta hai.","Ticket checker — kaun andar aa sakta hai."],
+  ["🧳","express.json()","Request ki JSON body kholke req.body mein rakhta hai.","Saamaan kholne wala — bag khol ke cheezein haath mein deta hai."],
+  ["📒","morgan","Har request ka log: method, URL, status, time.","Station ka register — kaun aaya, kitni der ruka."],
+  ["🔀","routes","URL aur method dekh ke sahi controller function chunta hai.","Junction ke points — train ko sahi platform pe bhejte hain."],
+  ["👷","controller","Asli kaam: data padhna, check karna, model se baat karna, response bhejna.","Platform ka staff jo sach mein kaam karta hai."],
+  ["📐","model","Data ka shape (schema) aur DB ke methods: find, create, waghera.","Godown ke rules — kaunsa saamaan kis dabbe mein."],
+  ["🏬","MongoDB","Jahan data sach mein save hota hai.","Godown."],
+  ["🛎️","notFound + errorHandler","Galat route ya koi bhi error aaye to ek jaisa saaf JSON error bhejte hain.","Enquiry counter — \"ye train yahan nahi rukti\" ya \"gadbad hui, ye rahi detail\"."]
+];
+$("roles").insertAdjacentHTML("beforeend", ROLES.map(r =>
+  '<div class="role"><div class="role-name"><span aria-hidden="true">'+r[0]+'</span>'+esc(r[1])+'</div><div>'+esc(r[2])+'</div><div class="role-rail">'+esc(r[3])+'</div></div>'
+).join(""));
+
+/* ---------- Concepts ---------- */
+const CONCEPTS = [
+  ["require()","File ko upar se neeche <b>chalata</b> hai aur uska module.exports lauta deta hai. Ek file sirf pehli baar chalti hai, uske baad Node cache se de deta hai."],
+  ["module.exports","File ka parcel. Jo isme daaloge, wahi dusri file ko require karne pe milega. Kuch export nahi kiya to require ko khaali object milega."],
+  ["getUsers  vs  getUsers()","Bina bracket = function <b>de diya</b>, koi aur baad mein call karega. Bracket ke saath = <b>abhi isi waqt</b> chala do. Routes mein hamesha bina bracket."],
+  ["(req, res, next)","req = client ne kya bheja (URL, body, headers). res = jawab bhejne ka tool. next = agle middleware ko baton pass."],
+  ["next()  vs  next(error)","next() = agli matching station. next(error) = beech ke saare normal middleware skip, seedha 4-parameter wala error handler."],
+  ["res.status().json()","Jawab bhejo aur yatra khatam. <b>Ek request, ek response.</b> Dobara bhejoge to \"headers already sent\" error."],
+  ["async / await","await sirf <b>us function</b> ko rokta hai jab tak kaam (jaise DB) poora na ho. Server nahi rukta — Node doosri requests sambhalta rehta hai."],
+  ["try / catch","try mein error aate hi baaki try skip, seedha catch. Wahan next(error) karke error errorHandler ko de do."],
+  ["Order matters","app.use jis order mein likha, request usi order mein guzregi. Body parser upar, routes beech mein, error handlers sabse neeche."],
+  ["process.env","dotenv se aati hain aur <b>hamesha string</b> hoti hain. PORT \"5000\" hai, number 5000 nahi."]
+];
+$("concepts").innerHTML = CONCEPTS.map(c => '<div class="concept"><h3>'+esc(c[0])+'</h3><p>'+c[1]+'</p></div>').join("");
+
+/* ---------- Mistakes ---------- */
+const MIST = [
+  ["dotenv ko neeche likh diya","Abhi tumhare code mein env functions ke andar padha jaata hai, isliye shayad bach jaao. Par jaise hi koi file upar hi process.env.JWT_SECRET padhegi, use undefined milega.","",
+   "const app = require('./src/app.js');\nrequire('dotenv').config();   // bahut der ho gayi","require('dotenv').config();   // hamesha pehli line\nconst app = require('./src/app.js');"],
+  ["express.json() lagana bhool gaye","Body kabhi parse nahi hogi, to req.body undefined rahega aur destructuring pe crash.","TypeError: Cannot destructure property 'name' of 'req.body' as it is undefined.",
+   "app.use(cors());\napp.use(morgan('dev'));","app.use(cors());\napp.use(express.json());\napp.use(morgan('dev'));"],
+  ["Validation mein return bhool gaye","400 bhejne ke baad bhi function chalta rehta hai aur doosra response bhejne ki koshish karta hai.","Error [ERR_HTTP_HEADERS_SENT]: Cannot set headers after they are sent to the client",
+   "if (!name || !email) {\n  res.status(400).json({ message: '...' });\n}","if (!name || !email) {\n  return res.status(400).json({ message: '...' });\n}"],
+  ["Route mein function call kar diya","Brackets lagane se function startup pe hi chal jaata hai aur Express ko function ki jagah Promise milta hai.","Error: Route.get() requires a callback function but got a [object Promise]",
+   "router.get('/', getUsers());","router.get('/', getUsers);"],
+  ["notFound ko routes se upar laga diya","notFound har request ko pakad lega, to tumhare asli routes tak koi pahunchega hi nahi — sab 404.","",
+   "app.use(notFound);\napp.use('/api/users', userRoutes);","app.use('/api/users', userRoutes);\napp.use(notFound);\napp.use(errorHandler);"],
+  ["errorHandler se next hata diya","3 parameters dekh ke Express use normal middleware samjhega. Tumhara JSON error kabhi nahi aayega, Express ka default HTML error page aayega.","",
+   "const errorHandler = (err, req, res) => { ... }","const errorHandler = (err, req, res, next) => { ... }"],
+  ["Middleware mein na next(), na response","Request wahin atak jaati hai. Postman mein \"Sending request…\" chalta rahega jab tak timeout na ho.","",
+   "const auth = (req, res, next) => {\n  console.log('checking...');\n};","const auth = (req, res, next) => {\n  console.log('checking...');\n  next();\n};"],
+  [".env GitHub pe push kar diya","Tumhara DB password aur secrets sabke saamne. Agar ho gaya, to password turant badlo.","",
+   "# .gitignore\nnode_modules","# .gitignore\nnode_modules\n.env"]
+];
+$("mistakes").innerHTML = MIST.map(m =>
+  '<li class="mistake"><div><h3>'+esc(m[0])+'</h3><p>'+esc(m[1])+'</p>'+(m[2]?'<span class="errmsg">'+esc(m[2])+'</span>':'')+'</div>'+
+  '<div class="pair"><pre class="bad">'+m[3].split("\n").map(l=>hl(l,"js")).join("\n")+'</pre><pre class="good">'+m[4].split("\n").map(l=>hl(l,"js")).join("\n")+'</pre></div></li>'
+).join("");
+
+/* ---------- Quiz ---------- */
+const QUIZ = [
+  ["npm run dev ke baad server.js ki kaunsi line sabse pehle chalti hai?", ["app.listen(PORT, …)","require('dotenv').config()","startServer()","await connectDB()"], 1,
+   "dotenv sabse upar isliye hai taaki baaki saari files ko process.env ki values mil sakein."],
+  ["userRoutes.js file kab load hoti hai?", ["Jab pehli GET /api/users request aati hai","Server start hote waqt, app.js ki line 15 pe","Jab MongoDB connect ho jaata hai","Kabhi nahi, Express khud dhoondh leta hai"], 1,
+   "require startup pe hi chal jaata hai. Request ke time sirf pehle se bane functions chalte hain."],
+  ["POST request mein req.body kaun banata hai?", ["cors()","morgan('dev')","express.json()","router.post()"], 2,
+   "express.json() raw JSON text ko JavaScript object banake req.body mein rakhta hai."],
+  ["GET /api/products (jo route bana hi nahi) pe final JSON response kaun bhejta hai?", ["notFound","errorHandler","getUsers","Express ka default page"], 1,
+   "notFound sirf 404 set karke next(error) bolta hai. Asli JSON response errorHandler bhejta hai."],
+  ["Controller ke catch mein next(error) chala. Ab kya hoga?", ["Pehle notFound chalega, phir errorHandler","Seedha errorHandler chalega","Request wahin atak jaayegi","Server crash ho jaayega"], 1,
+   "Error ke saath Express saare 3-parameter wale middleware skip karta hai — notFound bhi."],
+  ["morgan terminal mein log line kab print karta hai?", ["Request aate hi","Controller chalne se pehle","Response poora jaane ke baad","Server start hote waqt"], 2,
+   "morgan request pe sirf stopwatch start karta hai. Status aur time tabhi pata chalte hain jab response khatam ho."]
+];
+let answers = {};
+function buildQuiz(){
+  answers = {};
+  $("quiz").innerHTML = QUIZ.map((q,qi) =>
+    '<div class="q" data-q="'+qi+'"><h3>'+(qi+1)+'. '+esc(q[0])+'</h3><div class="q-opts">'+
+    q[1].map((o,oi) => '<button type="button" class="q-opt" data-o="'+oi+'">'+esc(o)+'</button>').join("")+
+    '</div><p class="q-why" hidden></p></div>'
+  ).join("");
+  updScore();
+}
+function updScore(){
+  const done = Object.keys(answers).length, right = Object.values(answers).filter(Boolean).length;
+  $("score").textContent = done === 0 ? "Score: abhi shuru karo" :
+    "Score: " + right + " / " + QUIZ.length + (done === QUIZ.length ? (right === QUIZ.length ? " — ekdum pakka flow!" : right >= 4 ? " — bahut badhiya, bas thoda revise" : " — simulator ek baar aur chalao") : "");
+}
+$("quiz").addEventListener("click", e => {
+  const b = e.target.closest(".q-opt"); if(!b) return;
+  const box = b.closest(".q"), qi = +box.dataset.q, oi = +b.dataset.o, q = QUIZ[qi];
+  if(qi in answers) return;
+  answers[qi] = oi === q[2];
+  box.querySelectorAll(".q-opt").forEach((x,i) => { x.disabled = true; if(i === q[2]) x.classList.add("right"); else if(i === oi) x.classList.add("wrong"); });
+  const why = box.querySelector(".q-why");
+  why.innerHTML = (answers[qi] ? "<b>Sahi!</b> " : "<b>Nahi, sahi jawab hara wala hai.</b> ") + esc(q[3]);
+  why.hidden = false;
+  updScore();
+});
+$("qReset").addEventListener("click", buildQuiz);
+buildQuiz();
+})();
+</script>
+</body>
+</html>

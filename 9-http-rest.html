@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HTTP aur REST basics — Node.js, Hinglish mein</title>
+<meta name="description" content="Part 9: GET/POST/PUT/PATCH/DELETE, status codes 200 se 500 tak, headers, aur REST URL design — asli responses ke saath. Dipanshu Rajput ki Node.js series.">
+<meta name="author" content="Dipanshu Rajput">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Hind:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EBEEF3;--surface:#FFFFFF;--surface-2:#F2F4F8;--ink:#1B1F3B;--muted:#566079;--line:#D3D9E4;
+  --board:#F4C430;--board-ink:#1B1F3B;
+  --go:#1E7F47;--stop:#C23A2F;--wait:#9A6600;--info:#2B59C3;--req:#7B4FC9;--db:#0F7A69;
+  --code-bg:#1B1F3B;--code-ink:#DCE1EF;--code-ln:#69718F;--code-hl:rgba(244,196,48,.15);
+  --track:#A3ABBD;
+  --display:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --body:"Hind",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#131626;--surface:#1B1F33;--surface-2:#23283F;--ink:#E6E9F3;--muted:#9AA2BA;--line:#2F3552;
+    --go:#46B87A;--stop:#F06A5E;--wait:#E5B64A;--info:#86A8FF;--req:#B596F5;--db:#3CC2AC;
+    --code-bg:#0E1120;--code-ln:#5E6788;--code-hl:rgba(244,196,48,.13);--track:#4A5273;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#131626;--surface:#1B1F33;--surface-2:#23283F;--ink:#E6E9F3;--muted:#9AA2BA;--line:#2F3552;
+  --go:#46B87A;--stop:#F06A5E;--wait:#E5B64A;--info:#86A8FF;--req:#B596F5;--db:#3CC2AC;
+  --code-bg:#0E1120;--code-ln:#5E6788;--code-hl:rgba(244,196,48,.13);--track:#4A5273;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+img,svg{max-width:100%}
+code{font-family:var(--mono);font-size:.84em;background:var(--surface-2);border:1px solid var(--line);padding:0 5px;border-radius:4px;white-space:nowrap}
+b,strong{font-weight:700}
+:focus-visible{outline:3px solid var(--info);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1260px;margin:0 auto;padding:0 20px}
+
+/* ---------- Hero ---------- */
+.hero{padding:56px 20px 30px}
+.hero h1{font-family:var(--display);font-stretch:118%;font-weight:850;font-size:clamp(38px,7.2vw,86px);line-height:.98;letter-spacing:-.02em;margin:0 0 20px;max-width:15ch}
+.lede{font-size:clamp(17px,1.6vw,20px);max-width:62ch;margin:0 0 34px;color:var(--ink)}
+.lede span{color:var(--muted)}
+.metros{display:grid;grid-template-columns:minmax(0,1fr);gap:26px;margin:0 0 34px}
+.metro{min-width:0}
+.metro-name{display:flex;align-items:baseline;gap:10px;font-weight:700;font-size:16px}
+.metro-name small{font-weight:500;color:var(--muted);font-size:14px}
+.stops{display:flex;list-style:none;margin:0;padding:10px 0 6px;overflow-x:auto;scrollbar-width:thin}
+.stops li{flex:0 0 auto;position:relative;padding:30px 22px 0 0;font-family:var(--mono);font-size:13px;white-space:nowrap}
+.stops li::before{content:"";position:absolute;top:10px;left:0;right:0;height:6px;background:var(--c);border-radius:0}
+.stops li:first-child::before{border-radius:3px 0 0 3px}
+.stops li:last-child::before{right:auto;width:18px;border-radius:0 3px 3px 0}
+.stops li::after{content:"";position:absolute;top:4px;left:0;width:18px;height:18px;border-radius:50%;background:var(--surface);border:4px solid var(--track);animation:lit .35s ease-out forwards;animation-delay:calc(var(--i,0) * 70ms + 200ms)}
+@keyframes lit{to{border-color:var(--c)}}
+@media (prefers-reduced-motion: reduce){.stops li::after{animation:none;border-color:var(--c)}html{scroll-behavior:auto}}
+.cta{display:inline-block;background:var(--board);color:var(--board-ink);font-weight:700;text-decoration:none;padding:12px 20px;border-radius:6px;box-shadow:inset 0 0 0 3px var(--board),inset 0 0 0 5px var(--board-ink);font-size:17px}
+
+/* ---------- Sections ---------- */
+.sec{padding:46px 20px}
+.sec h2{font-family:var(--display);font-stretch:112%;font-weight:800;font-size:clamp(26px,3.4vw,40px);line-height:1.08;margin:0 0 10px;letter-spacing:-.01em}
+.sec-lede{max-width:68ch;margin:0 0 22px;color:var(--muted)}
+.sec-lede b{color:var(--ink)}
+hr.rule{border:0;border-top:1px solid var(--line);margin:0}
+
+/* ---------- Simulator ---------- */
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.tab{display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:8px 12px 7px;font:inherit;cursor:pointer;max-width:230px;line-height:1.3}
+.tab b{font-size:15px;font-weight:700}
+.tab span{font-size:13px;color:var(--muted);margin-top:2px}
+.tab:hover{border-color:var(--ink)}
+.tab[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.tab[aria-selected="true"] span{color:inherit;opacity:.78}
+.scn-intro{margin:14px 0 4px;max-width:80ch;color:var(--muted);font-size:16px}
+.track{display:flex;align-items:center;overflow-x:auto;padding:10px 2px 12px;position:relative;scrollbar-width:thin;margin-bottom:6px}
+.track button{flex:0 0 auto;width:24px;height:28px;border:0;background:transparent;position:relative;cursor:pointer;padding:0}
+.track button::before{content:"";position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;background:var(--track)}
+.track button:first-child::before{left:50%}
+.track button:last-child::before{right:50%}
+.track button::after{content:"";position:absolute;left:50%;top:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:var(--surface);border:3px solid var(--track)}
+.track button.err::after{border-color:var(--stop)}
+.track button.done::before{background:var(--ink)}
+.track button.done::after{background:var(--ink);border-color:var(--ink)}
+.track button.done.err::after{background:var(--stop);border-color:var(--stop)}
+.track button.cur::before{background:linear-gradient(90deg,var(--ink) 50%,var(--track) 50%)}
+.track button.cur::after{width:20px;height:20px;margin:-10px 0 0 -10px;background:var(--board);border:3px solid var(--board-ink)}
+
+.sim{display:grid;gap:14px;grid-template-columns:230px minmax(0,1fr) minmax(0,390px);grid-template-rows:auto 1fr auto;grid-template-areas:"files code explain" "files code ctrl" "stack term resp";align-items:start}
+.files{grid-area:files}.code{grid-area:code}.explain{grid-area:explain}.ctrl{grid-area:ctrl}.stack{grid-area:stack}.term{grid-area:term}.resp{grid-area:resp}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.panel h3{font-size:14px;font-weight:600;color:var(--muted);margin:0 0 8px;font-family:var(--body)}
+.panel h3 + * {margin-top:0}
+.files h3:not(:first-child){margin-top:16px}
+.tree-row{display:flex;align-items:center;gap:7px;padding:3px 6px;border-radius:6px;font-family:var(--mono);font-size:12.5px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tree-row .dot{flex:0 0 7px;width:7px;height:7px;border-radius:50%;border:1.5px solid var(--track)}
+.tree-row.folder{color:var(--muted)}
+.tree-row.folder .dot{visibility:hidden}
+.tree-row.seen .dot{background:var(--go);border-color:var(--go)}
+.tree-row.on{background:var(--board);color:var(--board-ink);font-weight:600}
+.tree-row.on .dot{background:var(--board-ink);border-color:var(--board-ink)}
+.legend-mini{font-size:12.5px;color:var(--muted);margin-top:12px;line-height:1.4}
+
+.code{background:var(--code-bg);border:0;padding:0;overflow:hidden;align-self:stretch;display:flex;flex-direction:column}
+.code-head{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.08);color:#C9CFE0;font-family:var(--mono);font-size:12.5px}
+.code-head #codePath{color:#fff;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.code-head #codeLine{color:var(--board);white-space:nowrap}
+.code-body{overflow:auto;padding:10px 0 14px;position:relative;font-family:var(--mono);font-size:13.5px;line-height:1.7;color:var(--code-ink);max-height:520px;flex:1}
+.lines{display:inline-block;min-width:100%}
+.ln{display:flex;white-space:pre;border-left:3px solid transparent;padding-right:16px;transition:background .2s}
+.ln .no{flex:0 0 42px;text-align:right;padding-right:14px;color:var(--code-ln);user-select:none}
+.ln.on{background:var(--code-hl);border-left-color:var(--board)}
+.ln.on .no{color:var(--board);font-weight:600}
+.t-k{color:#FF9E64}.t-s{color:#A9DC8C}.t-c{color:#7E88A8;font-style:italic}.t-n{color:#7DCFFF}.t-key{color:#9DB7FF}
+.ext-card{padding:26px 22px;color:var(--code-ink)}
+.ext-card .big{font-size:42px;line-height:1}
+.ext-card h4{font-family:var(--display);font-stretch:110%;font-size:22px;margin:10px 0 12px;color:#fff;font-weight:800}
+.ext-card pre{background:rgba(255,255,255,.06);border-left:3px solid var(--board);border-radius:0 8px 8px 0;padding:12px 14px;white-space:pre-wrap;word-break:break-word;font-family:var(--mono);font-size:13.5px;line-height:1.65;margin:0}
+.ext-card.bad pre{border-left-color:#F06A5E}
+.ext-card.ok pre{border-left-color:#46B87A}
+
+.board{background:var(--board);color:var(--board-ink);border-radius:4px;padding:14px 16px 16px;box-shadow:inset 0 0 0 3px var(--board),inset 0 0 0 5px var(--board-ink)}
+.board-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.tag{display:inline-flex;align-items:center;gap:6px;background:var(--board-ink);color:#fff;border-radius:999px;padding:1px 10px 0;font-size:12.5px;font-weight:500;white-space:nowrap}
+.tag i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.board-title{font-family:var(--display);font-stretch:112%;font-weight:800;font-size:clamp(20px,2vw,25px);line-height:1.15;margin-top:8px}
+.explain-text{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin-top:12px;font-size:16.5px;line-height:1.62}
+.explain-text code{white-space:normal;word-break:break-word}
+.explain-text .flow{display:block;margin-top:10px;padding:10px 12px;background:var(--surface-2);border-radius:8px;font-size:15px;line-height:1.55}
+
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px}
+.btn{font:inherit;font-weight:600;font-size:15px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);padding:8px 14px;border-radius:8px;cursor:pointer;min-height:42px;line-height:1.2}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--ink);color:var(--bg);flex:1 1 auto;min-width:110px}
+.btn.primary:hover{opacity:.92;background:var(--ink)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.kbd-hint{font-size:12.5px;color:var(--muted);width:100%;margin-top:2px}
+
+.stack ol{list-style:none;margin:0;padding:0;font-family:var(--mono);font-size:12.5px;line-height:1.55}
+.stack li{padding:2px 0;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stack li:last-child{color:var(--ink);font-weight:600}
+.stack li .arr{color:var(--track)}
+.stack .note{font-family:var(--body);font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.4}
+.term pre,.resp pre{background:var(--code-bg);color:#CFE3D5;border-radius:8px;margin:0;padding:10px 12px;font-family:var(--mono);font-size:12.5px;line-height:1.6;white-space:pre-wrap;word-break:break-word;overflow:auto}
+.term pre{min-height:128px;max-height:230px}
+.term .old{color:#6F7894}
+.term .new{color:var(--board)}
+.resp pre{max-height:260px;color:var(--code-ink)}
+.resp .empty{color:var(--muted);font-size:15px;padding:6px 0}
+.status{display:inline-block;font-weight:700;font-size:14px;padding:1px 11px 0;border-radius:999px;margin-bottom:8px;font-family:var(--body)}
+.status.s2{background:#1E7F47;color:#fff}.status.s4{background:#F4C430;color:#1B1F3B}.status.s5{background:#C23A2F;color:#fff}
+
+@media (max-width:1120px){
+  .sim{grid-template-columns:220px minmax(0,1fr);grid-template-rows:none;grid-template-areas:"explain explain" "ctrl ctrl" "files code" "stack code" "term resp"}
+}
+@media (max-width:760px){
+  .hero{padding-top:36px}
+  .sec{padding:36px 16px}
+  .wrap{padding:0 16px}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:thin}
+  .tab{flex:0 0 auto;max-width:210px}
+  .sim{display:flex;flex-direction:column}
+  .explain{order:1}.code{order:2}.term{order:3}.resp{order:4}.stack{order:5}.files{order:6}
+  .ctrl{order:9;position:sticky;bottom:0;z-index:5;border-radius:12px 12px 0 0;margin:0 -16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 20px rgba(0,0,0,.12)}
+  .kbd-hint{display:none}
+  .ctrl{flex-wrap:nowrap;gap:6px}
+  .ctrl .btn{font-size:14.5px;padding:8px 11px}
+  #bReset{display:none}
+  .btn.primary{min-width:0}
+  .code-body{max-height:400px;font-size:12.8px}
+  .explain-text{font-size:16px}
+}
+
+/* ---------- Roles ---------- */
+.roles{border-top:2px solid var(--ink)}
+.role{display:grid;grid-template-columns:minmax(170px,230px) minmax(0,1.3fr) minmax(0,1fr);gap:18px;padding:14px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.role-name{font-family:var(--mono);font-size:14px;font-weight:600;display:flex;gap:10px;align-items:baseline}
+.role-name span{font-family:var(--body);font-size:20px}
+.role-rail{color:var(--muted);font-size:15.5px;border-left:3px solid var(--board);padding-left:12px}
+.role-head{font-size:13.5px;color:var(--muted);font-weight:600;padding:8px 0;border-bottom:1px solid var(--line)}
+@media (max-width:760px){
+  .role{grid-template-columns:minmax(0,1fr);gap:4px}
+  .role-head{display:none}
+}
+
+/* ---------- next() rail ---------- */
+.flags{display:flex;flex-wrap:wrap;gap:10px 22px;margin:0 0 26px;font-size:15.5px}
+.flags div{display:flex;align-items:center;gap:8px}
+.flag{width:16px;height:12px;border-radius:2px;display:inline-block}
+.rail-wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:36px;align-items:start}
+.rail{list-style:none;margin:0;padding:0;position:relative}
+.rail::before{content:"";position:absolute;left:10px;top:12px;bottom:18px;width:6px;background:var(--go);border-radius:3px}
+.rail.red::before{background:repeating-linear-gradient(to bottom,var(--stop) 0 10px,transparent 10px 16px)}
+.st{position:relative;padding:0 0 22px 46px}
+.st::before{content:"";position:absolute;left:2px;top:3px;width:22px;height:22px;border-radius:50%;background:var(--surface);border:5px solid var(--ink)}
+.rail.red .st::before{border-color:var(--stop)}
+.st-name{font-family:var(--mono);font-weight:600;font-size:15px}
+.st-do{color:var(--muted);font-size:15.5px;margin:2px 0 4px}
+.ex{display:inline-block;font-size:13.5px;padding:1px 10px 0;border-radius:999px;border:1.5px solid currentColor;margin:4px 6px 0 0;font-weight:600}
+.ex.go{color:var(--go)}.ex.stop{color:var(--stop)}.ex.end{color:var(--info)}.ex.skip{color:var(--muted)}
+.rail-gap{font-size:14px;color:var(--stop);font-weight:600;margin:6px 0 14px 46px}
+.side-note{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--board);border-radius:0 10px 10px 0;padding:16px 18px;font-size:16px}
+.side-note h3{margin:0 0 8px;font-size:18px;font-family:var(--display);font-stretch:108%;font-weight:800}
+.side-note p{margin:0 0 10px}
+.side-note pre{background:var(--code-bg);color:var(--code-ink);font-family:var(--mono);font-size:12.8px;border-radius:8px;padding:10px 12px;overflow-x:auto;margin:6px 0 10px;line-height:1.6}
+@media (max-width:900px){.rail-wrap{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- Require tree ---------- */
+.deps-wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:36px;align-items:start}
+.deps-scroll{overflow-x:auto;padding-bottom:6px}
+.deps,.deps ul{list-style:none;margin:0;padding:0}
+.deps ul{padding-left:26px}
+.deps li{position:relative;padding:5px 0 5px 20px}
+.deps > li{padding-left:0}
+.deps ul > li::before{content:"";position:absolute;left:0;top:0;bottom:0;border-left:2px solid var(--track)}
+.deps ul > li:last-child::before{bottom:auto;height:22px}
+.deps ul > li::after{content:"";position:absolute;left:0;top:22px;width:16px;border-top:2px solid var(--track)}
+.dn{display:inline-flex;gap:9px;align-items:center;background:var(--surface);border:1.5px solid var(--ink);border-radius:8px;padding:4px 11px 4px 5px;font-family:var(--mono);font-size:13px;white-space:nowrap}
+.dn.pkg{border-style:dashed;border-color:var(--track);color:var(--muted)}
+.dn small{font-family:var(--body);color:var(--muted);font-size:12.5px}
+.ord{background:var(--board);color:var(--board-ink);border-radius:50%;min-width:24px;height:24px;display:inline-grid;place-items:center;font-family:var(--body);font-weight:700;font-size:12.5px;padding-top:1px}
+.dn.pkg .ord{background:var(--surface-2);color:var(--muted)}
+@media (max-width:900px){.deps-wrap{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- Concepts ---------- */
+.concepts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 40px}
+.concept{border-left:4px solid var(--ink);padding:2px 0 2px 16px}
+.concept h3{margin:0 0 4px;font-family:var(--mono);font-size:15.5px;font-weight:600}
+.concept p{margin:0;color:var(--muted);font-size:16px}
+.concept p b{color:var(--ink)}
+@media (max-width:760px){.concepts{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- Mistakes ---------- */
+.mistakes{list-style:none;margin:0;padding:0;counter-reset:m}
+.mistake{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px 28px;padding:20px 0;border-top:1px solid var(--line)}
+.mistake h3{margin:0 0 6px;font-size:18px;font-weight:700;line-height:1.3}
+.mistake p{margin:0;color:var(--muted);font-size:15.5px}
+.mistake .errmsg{display:block;margin-top:8px;font-family:var(--mono);font-size:12.5px;color:var(--stop);word-break:break-word}
+.pair{display:grid;gap:8px}
+.pair pre{margin:0;background:var(--code-bg);color:var(--code-ink);font-family:var(--mono);font-size:12.8px;line-height:1.6;border-radius:8px;padding:10px 12px 10px 38px;overflow-x:auto;position:relative}
+.pair pre::before{position:absolute;left:12px;top:10px;font-family:var(--body);font-weight:700}
+.pair .bad::before{content:"✗";color:#F06A5E}
+.pair .good::before{content:"✓";color:#46B87A}
+@media (max-width:820px){.mistake{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- Quiz ---------- */
+.quiz{display:grid;gap:18px;max-width:860px}
+.q{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.q h3{margin:0 0 10px;font-size:17.5px;font-weight:700;line-height:1.35}
+.q-opts{display:grid;gap:8px}
+.q-opt{font:inherit;text-align:left;border:1.5px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:8px;padding:9px 12px;cursor:pointer;font-size:15.5px;line-height:1.4}
+.q-opt:hover:not(:disabled){border-color:var(--ink)}
+.q-opt:disabled{cursor:default}
+.q-opt.right{border-color:var(--go);background:color-mix(in srgb,var(--go) 14%,var(--surface));font-weight:600}
+.q-opt.wrong{border-color:var(--stop);background:color-mix(in srgb,var(--stop) 12%,var(--surface))}
+.q-why{margin:10px 0 0;font-size:15.5px;color:var(--muted)}
+.q-why b{color:var(--ink)}
+.score{font-weight:700;font-size:18px;margin-top:4px}
+.btn.small{min-height:36px;padding:6px 12px;font-size:14px}
+
+footer{padding:30px 20px 60px;color:var(--muted);font-size:15px}
+footer p{max-width:70ch;margin:0}
+
+
+.series{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:14.5px;padding:14px 20px 0}
+.series span{color:var(--muted)}
+.series a{color:var(--ink);font-weight:600;text-decoration:none;border-bottom:2px solid var(--line);padding-bottom:1px}
+.series a:hover{border-bottom-color:var(--ink)}
+.series a[aria-current="page"]{border-bottom-color:var(--board)}
+.newb{margin-left:auto;flex:0 0 auto;font-family:var(--body);font-size:11px;font-weight:700;background:var(--req);color:#fff;border-radius:999px;padding:0 7px;line-height:1.6}
+.tree-row.on .newb{background:var(--board-ink)}
+.tnm{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sim{grid-template-columns:268px minmax(0,1fr) minmax(0,370px)}
+@media (max-width:1120px){.sim{grid-template-columns:262px minmax(0,1fr)}}
+.three-src{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.src{border-top:5px solid var(--tc);padding-top:10px}
+.src h3{margin:0 0 4px;font-family:var(--mono);font-size:16px}
+.src p{margin:0 0 8px;color:var(--muted);font-size:15.5px}
+.src pre,.urlbox{background:var(--code-bg);color:var(--code-ink);font-family:var(--mono);font-size:12.8px;border-radius:8px;padding:10px 12px;overflow-x:auto;margin:0;line-height:1.6}
+.urlbox{font-size:14.5px;margin:0 0 20px;padding:14px 16px}
+.urlbox .u1{color:#FF9E64}.urlbox .u2{color:#B596F5}.urlbox .u3{color:#46B87A}.urlbox .u4{color:#86A8FF}
+@media (max-width:860px){.three-src{grid-template-columns:minmax(0,1fr)}}
+.tbl-wrap{overflow-x:auto;border-top:2px solid var(--ink)}
+.tbl{width:100%;border-collapse:collapse;font-size:15.5px;min-width:620px}
+.tbl th{text-align:left;font-size:13.5px;color:var(--muted);font-weight:600;padding:9px 12px 9px 0;border-bottom:1px solid var(--line)}
+.tbl td{padding:11px 12px 11px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl td code{white-space:nowrap}
+.mth{font-family:var(--mono);font-weight:600;font-size:13px;padding:1px 8px;border-radius:4px;color:#fff;display:inline-block}
+.m-get{background:#1E7F47}.m-post{background:#2B59C3}.m-put{background:#9A6600}.m-del{background:#C23A2F}
+.task-list{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-width:820px}
+.task-list li label{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:start;font-size:16px;cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.task-list input{width:18px;height:18px;margin:3px 0 0;accent-color:var(--go)}
+.task-list input:checked + span{color:var(--muted);text-decoration:line-through}
+.task-list code{white-space:normal}
+.rel{display:grid;grid-template-columns:minmax(0,1fr) 120px minmax(0,1fr);gap:0;align-items:center;max-width:900px}
+.coll{white-space:pre;background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:12px 14px;font-family:var(--mono);font-size:12.8px;line-height:1.65;overflow-x:auto}
+.coll b{display:block;white-space:normal;font-family:var(--body);color:#fff;font-size:14.5px;margin-bottom:6px}
+.coll .hl{background:rgba(244,196,48,.22);color:#F4C430;border-radius:3px;padding:0 3px}
+.arrow{text-align:center;font-size:13px;color:var(--muted);font-weight:600;padding:0 6px}
+.arrow::before{content:"";display:block;height:4px;background:var(--board);margin:0 0 6px;border-radius:2px}
+@media (max-width:760px){.rel{grid-template-columns:minmax(0,1fr)}.arrow{padding:10px 0}.arrow::before{width:4px;height:26px;margin:0 auto 6px}}
+.pair2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.pair2 .lbl{font-weight:700;font-size:15px;margin-bottom:6px}
+.pair2 pre{margin:0;background:var(--code-bg);color:var(--code-ink);font-family:var(--mono);font-size:12.8px;border-radius:8px;padding:10px 12px;overflow-x:auto;line-height:1.6}
+@media (max-width:760px){.pair2{grid-template-columns:minmax(0,1fr)}}
+.where2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+@media (max-width:820px){.where2{grid-template-columns:minmax(0,1fr)}}
+
+
+
+.series{padding-bottom:6px}
+.byline{font-size:14.5px;color:var(--muted);font-weight:600;margin:-18px 0 30px}
+.series .soon{color:var(--muted);font-weight:500;border-bottom:2px dotted var(--line);padding-bottom:1px;cursor:default;opacity:.8}
+.yn{display:inline-block;font-size:13px;font-weight:700;padding:1px 10px 0;border-radius:999px;white-space:nowrap}
+.yn.yes{background:color-mix(in srgb,var(--go) 16%,var(--surface));color:var(--go)}
+.yn.no{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.tbl td{line-height:1.5}
+.side-note code,.tbl td code.wrap{white-space:normal;overflow-wrap:anywhere}
+.status.s0{background:var(--surface-2);color:var(--muted)}
+.install{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 30px}
+.install pre{margin:0;background:var(--code-bg);color:#CFE3D5;font-family:var(--mono);font-size:13.5px;border-radius:8px;padding:10px 14px;overflow-x:auto;max-width:100%}
+.install small{color:var(--muted);font-size:14px;max-width:46ch}
+.status.s3{background:#2B59C3;color:#fff}
+.m-patch{background:#7B4FC9}
+footer .credit{margin-top:12px;color:var(--muted)}
+footer .credit b{color:var(--ink)}
+</style>
+</head>
+<body>
+<nav class="series wrap" aria-label="Series"><span>Seekhne ki series:</span><a href="0a-functions.html">0A. Functions</a><a href="0b-objects-json.html">0B. Objects + JSON</a><a href="0c-modules-errors.html">0C. Modules + Errors</a><a href="1-flow.html">1. Flow simulator</a><a href="2-errors.html">2. Error padhna</a><a href="3-login-jwt.html">3. Login + JWT</a><a href="4-crud.html">4. CRUD</a><a href="5-models.html">5. Models ka rishta</a><a href="6-deploy.html">6. Deploy</a><a href="7-async.html">7. Async flow</a><a href="8-validation.html">8. Validation + Middleware</a><a href="9-http-rest.html" aria-current="page">9. HTTP + REST</a><a href="index.html">Saare parts</a></nav>
+
+<header class="hero wrap">
+  <h1>HTTP aur REST: API ki bhasha</h1>
+  <p class="lede">Postman aur tumhare server ke beech jo baat hoti hai, uski ek bhasha hai — <b>HTTP</b>. Method (GET, POST…), URL, headers, body, aur jawab mein <b>status code</b>. <b>REST</b> us bhasha mein URL banane ka ek saaf tareeka hai. Is part mein har cheez asli request aur asli response se. <span>Saare responses <code>curl -i</code> se liye gaye hain.</span></p>
+  <p class="byline">Dipanshu Rajput · Node.js backend seekhne ki series · Part 9</p>
+  <div class="metros">
+    <div class="metro" style="--c:var(--info)">
+      <div class="metro-name">Request <small>client bhejta hai</small></div>
+      <ol class="stops"><li>Method</li><li>URL</li><li>Headers</li><li>Body (JSON)</li></ol>
+    </div>
+    <div class="metro" style="--c:var(--go)">
+      <div class="metro-name">Response <small>server bhejta hai</small></div>
+      <ol class="stops"><li>Status code</li><li>Headers</li><li>Body (JSON)</li></ol>
+    </div>
+    <div class="metro" style="--c:var(--wait)">
+      <div class="metro-name">Ek resource, paanch kaam <small>REST</small></div>
+      <ol class="stops"><li>GET /trains</li><li>GET /trains/:no</li><li>POST /trains</li><li>PUT · PATCH /trains/:no</li><li>DELETE /trains/:no</li></ol>
+    </div>
+  </div>
+  <a class="cta" href="#sim">Simulator mein step by step dekho</a>
+</header>
+
+<hr class="rule">
+<section id="sim" class="wrap sec" aria-labelledby="simTitle">
+  <h2 id="simTitle">Simulator: ek-ek step chalao</h2>
+  <p class="sec-lede">Ek chhota trains API (data memory mein, DB nahi) jo tumhara asli <code>errorMiddleware.js</code> use karta hai. Har response <b>poora</b> dikhaya hai — status line, headers aur body — jaisa <code>curl -i</code> ne asal mein diya. Admin token sirf practice wala hai.</p>
+  <div class="tabs" role="tablist" id="tabs" aria-label="Scenarios"></div>
+  <p class="scn-intro" id="scnIntro"></p>
+  <div class="track" id="track" aria-label="Steps"></div>
+  <div class="sim">
+    <aside class="panel files" aria-label="Project files"><h3>Project files</h3><div id="tree"></div><h3>Bahar ki duniya</h3><div id="ext"></div><p class="legend-mini">Peeli = abhi yahan hain. Hari bindi = is scenario mein chal chuki hai.</p></aside>
+    <div class="panel code" aria-live="polite"><div class="code-head"><span id="codePath"></span><span id="codeLine"></span></div><div class="code-body" id="codeBody"></div></div>
+    <div class="explain"><div class="board"><div class="board-top"><span id="stepNo"></span><span class="tag" id="stepTag"></span></div><div class="board-title" id="stepTitle"></div></div><div class="explain-text" id="stepText"></div></div>
+    <div class="ctrl" aria-label="Controls"><button class="btn" id="bReset" type="button">Shuru se</button><button class="btn" id="bPrev" type="button">Peeche</button><button class="btn primary" id="bNext" type="button">Aage</button><button class="btn" id="bAuto" type="button">Auto chalao</button><div class="kbd-hint">Keyboard pe ← aur → keys se bhi chala sakte ho.</div></div>
+    <div class="panel stack"><h3>Call stack — kaun kiske andar</h3><ol id="stack"></ol><p class="note">Sabse neeche wala abhi chal raha hai.</p></div>
+    <div class="panel term"><h3>Terminal</h3><pre id="term"></pre></div>
+    <div class="panel resp"><h3>Client ko response</h3><div id="resp"></div></div>
+  </div>
+</section>
+<hr class="rule">
+
+<section class="wrap sec" aria-labelledby="mTitle">
+  <h2 id="mTitle">Paanch methods</h2>
+  <div class="tbl-wrap"><table class="tbl">
+    <thead><tr><th>Method</th><th>Kaam</th><th>Body?</th><th>Sahi status</th><th>Dobara bhejo to?</th></tr></thead>
+    <tbody>
+      <tr><td><span class="mth m-get">GET</span></td><td>Padhna. Kuch badalta nahi.</td><td>Nahi</td><td>200</td><td>Wahi jawab (safe)</td></tr>
+      <tr><td><span class="mth m-post">POST</span></td><td>Naya banana</td><td>Haan</td><td>201 Created</td><td>Doosra naya ban jaayega</td></tr>
+      <tr><td><span class="mth m-put">PUT</span></td><td><b>Poora</b> badal dena — jo nahi bheja, woh gaya</td><td>Haan (poora object)</td><td>200</td><td>Wahi nateeja (idempotent)</td></tr>
+      <tr><td><span class="mth m-patch">PATCH</span></td><td><b>Sirf</b> bheji hui fields badalna</td><td>Haan (kuch fields)</td><td>200</td><td>Aksar wahi nateeja</td></tr>
+      <tr><td><span class="mth m-del">DELETE</span></td><td>Hatana</td><td>Nahi</td><td>204 No Content (ya 200 + message)</td><td>Doosri baar 404</td></tr>
+    </tbody>
+  </table></div>
+  <div class="side-note" style="margin-top:22px"><h3>Tumhare Part 4 wale PUT ka sach</h3><p><code>Product.findByIdAndUpdate(id, req.body)</code> sirf bheji hui fields badalta hai — ye <b>PATCH jaisa</b> kaam hai, jabki route PUT hai. Bahut projects aisa karte hain aur chal jaata hai.</p><p style="margin:0">REST ke hisaab se saaf naam: thoda badlo → <b>PATCH</b>, poora badlo → <b>PUT</b>. Upar simulator mein dono ka asli farak dekho.</p></div>
+</section>
+
+<hr class="rule">
+
+<section class="wrap sec" aria-labelledby="sTitle">
+  <h2 id="sTitle">Status codes — pehla number hi aadhi kahani</h2>
+  <p class="sec-lede"><b>2xx</b> = sab theek. <b>3xx</b> = kahin aur dekho / tumhare paas pehle se hai. <b>4xx</b> = <b>client</b> ki galti. <b>5xx</b> = <b>server</b> ki galti. Har row ka response upar simulator mein asli hai.</p>
+  <div class="tbl-wrap"><table class="tbl">
+    <thead><tr><th>Code</th><th>Naam</th><th>Kab</th><th>Is page pe misaal</th></tr></thead>
+    <tbody>
+      <tr><td><b>200</b></td><td>OK</td><td>Kaam ho gaya, data saath mein</td><td>GET /api/trains</td></tr>
+      <tr><td><b>201</b></td><td>Created</td><td>Naya bana</td><td>POST /api/trains</td></tr>
+      <tr><td><b>204</b></td><td>No Content</td><td>Ho gaya, bhejne ko kuch nahi</td><td>DELETE — body khaali, Content-Type bhi nahi</td></tr>
+      <tr><td><b>304</b></td><td>Not Modified</td><td>Tumhare paas wala data abhi bhi sahi hai</td><td>If-None-Match + ETag</td></tr>
+      <tr><td><b>400</b></td><td>Bad Request</td><td>Data galat / adhoora</td><td>POST bina <code>no</code> ke</td></tr>
+      <tr><td><b>401</b></td><td>Unauthorized</td><td>Kaun ho, pata nahi (token nahi / galat)</td><td>POST bina Authorization</td></tr>
+      <tr><td><b>403</b></td><td>Forbidden</td><td>Pata hai kaun ho, ijazat nahi</td><td>POST user-token se</td></tr>
+      <tr><td><b>404</b></td><td>Not Found</td><td>Woh cheez / URL hai hi nahi</td><td>DELETE dobara</td></tr>
+      <tr><td><b>500</b></td><td>Internal Server Error</td><td>Server ke code mein bug</td><td>GET /api/bug</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<hr class="rule">
+
+<section class="wrap sec" aria-labelledby="rTitle">
+  <h2 id="rTitle">Achhe REST URL kaise banayein</h2>
+  <p class="sec-lede">URL mein <b>cheez</b> (noun) ho, <b>kaam</b> (verb) method batata hai. Jaise railway mein platform ka number fix hai — gaadi aane, jaane, rukne ka kaam alag announcement se hota hai.</p>
+  <div class="tbl-wrap"><table class="tbl">
+    <thead><tr><th>✗ Aisa nahi</th><th>✓ Aisa</th><th>Niyam</th></tr></thead>
+    <tbody>
+      <tr><td><code>GET /api/getAllTrains</code></td><td><code>GET /api/trains</code></td><td>URL mein verb nahi — method hi verb hai</td></tr>
+      <tr><td><code>POST /api/train/delete/12004</code></td><td><code>DELETE /api/trains/12004</code></td><td>Sahi method, plural naam</td></tr>
+      <tr><td><code>GET /api/trains/NDLS</code></td><td><code>GET /api/trains?from=NDLS</code></td><td>Filter = query (Part 4)</td></tr>
+      <tr><td><code>GET /api/reviewsOfProduct?id=6702…</code></td><td><code>GET /api/products/6702…/reviews</code></td><td>Rishta = nested URL (Part 5)</td></tr>
+      <tr><td><code>/api/Trains</code>, <code>/api/train_list</code></td><td><code>/api/trains</code></td><td>Lowercase, plural, simple</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<hr class="rule">
+<section class="wrap sec" aria-labelledby="misTitle">
+  <h2 id="misTitle">Common galtiyan</h2>
+  <p class="sec-lede">Har error message asli hai — Node v22 + Express 4 pe chala ke liya. Tumhare Node version pe <code>node:internal</code> wali lines ke number thode alag ho sakte hain.</p>
+  <ol class="mistakes" id="mistakes"></ol>
+</section>
+<hr class="rule">
+<section class="wrap sec" aria-labelledby="pracTitle">
+  <h2 id="pracTitle">Ab tumhari baari</h2>
+  <p class="sec-lede">Khud type karo, copy-paste nahi. Tick karte jao — progress isi browser mein save rahegi.</p>
+  <ol class="task-list" id="practice"></ol>
+</section>
+<hr class="rule">
+<section class="wrap sec" aria-labelledby="quizTitle">
+  <h2 id="quizTitle">Khud ko test karo</h2>
+  <div class="quiz" id="quiz"></div>
+  <div style="display:flex;gap:12px;align-items:center;margin-top:16px;flex-wrap:wrap"><div class="score" id="score"></div><button class="btn small" id="qReset" type="button">Quiz dobara karo</button></div>
+</section>
+
+<footer class="wrap">
+  <p>Series poori! 🎉 0A se 9 tak — functions se lekar deploy, async aur REST tak. Ab ek naya resource (jaise <b>orders</b>) khud shuru se banao: model, Zod schema, routes, protect, authorize — aur Postman se har status code nikaal ke dikhao.</p>
+  <p class="credit">Banaya: <b>Dipanshu Rajput</b> · Node.js backend seekhne ki series (Hinglish)</p>
+</footer>
+
+<script type="text/plain" id="f-rs">// practice/rest-server.js — trains ka REST API (data memory mein, DB nahi)
+const express = require('express');
+const { notFound, errorHandler } = require('../src/middlewares/errorMiddleware');
+
+const app = express();
+app.use(express.json());
+
+let trains = [
+  { no: 12004, name: 'Shatabdi', from: 'NDLS', to: 'LKO' },
+  { no: 12230, name: 'Lucknow Mail', from: 'NDLS', to: 'LKO' },
+];
+
+// SIRF PRACTICE: asli app mein yahan JWT protect hota (Part 3)
+const needAdmin = (req, res, next) => {
+  const auth = req.headers.authorization;
+  if (!auth) {
+    res.status(401);
+    return next(new Error('Not authorized, no token'));
+  }
+  if (auth !== 'Bearer admin-token') {
+    res.status(403);
+    return next(new Error('Sirf admin ye kar sakta hai'));
+  }
+  next();
+};
+
+const findTrain = (req, res) => {
+  const train = trains.find((t) => t.no === Number(req.params.no));
+  if (!train) {
+    res.status(404);
+    throw new Error(`Train ${req.params.no} nahi mili`);
+  }
+  return train;
+};
+
+// GET  /api/trains        → sab
+app.get('/api/trains', (req, res) => {
+  res.status(200).json(trains);
+});
+
+// GET  /api/trains/:no    → ek
+app.get('/api/trains/:no', (req, res) => {
+  res.status(200).json(findTrain(req, res));
+});
+
+// POST /api/trains        → naya
+app.post('/api/trains', needAdmin, (req, res) => {
+  const { no, name, from, to } = req.body;
+  if (!no || !name) {
+    res.status(400);
+    throw new Error('no aur name dono chahiye');
+  }
+  const train = { no, name, from, to };
+  trains.push(train);
+  res.status(201).json(train);
+});
+
+// PUT  /api/trains/:no    → poora badlo
+app.put('/api/trains/:no', needAdmin, (req, res) => {
+  const old = findTrain(req, res);
+  const { name, from, to } = req.body;
+  const train = { no: old.no, name, from, to };
+  trains = trains.map((t) => (t.no === old.no ? train : t));
+  res.status(200).json(train);
+});
+
+// PATCH /api/trains/:no   → sirf bheji hui fields badlo
+app.patch('/api/trains/:no', needAdmin, (req, res) => {
+  const train = findTrain(req, res);
+  Object.assign(train, req.body);
+  res.status(200).json(train);
+});
+
+// DELETE /api/trains/:no  → hatao
+app.delete('/api/trains/:no', needAdmin, (req, res) => {
+  const train = findTrain(req, res);
+  trains = trains.filter((t) => t.no !== train.no);
+  res.status(204).end();
+});
+
+// Jaan-boojh ke bug → 500
+app.get('/api/bug', (req, res) => {
+  const coach = undefined;
+  res.json({ seats: coach.seats });
+});
+
+app.use(notFound);
+app.use(errorHandler);
+
+app.listen(5000, () => console.log('REST server port 5000 pe chal raha hai'));</script>
+<script type="text/plain" id="f-pr">// src/routes/productRoutes.js
+const express = require('express');
+const router = express.Router();
+const {
+  getProducts,
+  getMyProducts,
+  getProduct,
+  createProduct,
+  updateProduct,
+  deleteProduct,
+} = require('../controllers/productController');
+const { protect } = require('../middlewares/authMiddleware');
+const { validate } = require('../middlewares/validate');
+const { createProductSchema } = require('../validators/productSchema');
+
+router.route('/')
+  .get(getProducts)
+  .post(protect, validate(createProductSchema), createProduct);
+
+router.get('/mine', protect, getMyProducts);   // '/:id' se PEHLE!
+
+router.route('/:id')
+  .get(getProduct)
+  .put(protect, updateProduct)
+  .delete(protect, deleteProduct);
+
+module.exports = router;</script>
+<script type="text/plain" id="o-get">HTTP/1.1 200 OK
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 117
+ETag: W/"75-Dj873MKhBuAsGelrVdxgndK5C7A"
+Date: Wed, 02 Dec 2026 10:01:42 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+[
+  {
+    "no": 12004,
+    "name": "Shatabdi",
+    "from": "NDLS",
+    "to": "LKO"
+  },
+  {
+    "no": 12230,
+    "name": "Lucknow Mail",
+    "from": "NDLS",
+    "to": "LKO"
+  }
+]</script>
+<script type="text/plain" id="o-getone">HTTP/1.1 200 OK
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 55
+ETag: W/"37-ggg5kFBlgQ6/t+ZShDKiyv8JA7E"
+Date: Wed, 02 Dec 2026 10:01:43 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{
+  "no": 12004,
+  "name": "Shatabdi",
+  "from": "NDLS",
+  "to": "LKO"
+}</script>
+<script type="text/plain" id="o-post">HTTP/1.1 201 Created
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 56
+ETag: W/"38-0I0+CICX96I+z0d237N/0grVrbI"
+Date: Wed, 02 Dec 2026 10:01:43 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{
+  "no": 12556,
+  "name": "Gorakhdham",
+  "from": "HSR",
+  "to": "GKP"
+}</script>
+<script type="text/plain" id="o-post400">HTTP/1.1 400 Bad Request
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 1000
+ETag: W/"3e8-xsyiutMGbtneGKFb/3vU0Ut52Ig"
+Date: Wed, 02 Dec 2026 10:01:43 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{
+  "message": "no aur name dono chahiye",
+  "stack": "Error: no aur name dono chahiye\n    at /home/aman/my-node-app/practice/rest-server.js:51:11\n    at Layer.handle [as handle_request] (/home/aman/my-node-app/node_modules/express/lib/router/layer.js:95:5)\n    at next (/home/aman/my-node-app/node_modules/express/lib/router/route.js:149:13)\n    at needAdmin (/home/aman/my-node-app/practice/rest-server.js:24:3)\n    at Layer.handle [as handle_request] (/home/aman/my-node-app/node_modules/express/lib/router/layer.js:95:5)\n    at next (/home/aman/my-node-app/node_modules/express/lib/router/route.js:149:13)\n    at Route.dispatch (/home/aman/my-node-app/node_modules/express/lib/router/route.js:119:3)\n    at Layer.handle [as handle_request] (/home/aman/my-node-app/node_modules/express/lib/router/layer.js:95:5)\n    at /home/aman/my-node-app/node_modules/express/lib/router/index.js:284:15\n    at Function.process_params (/home/aman/my-node-app/node_modules/express/lib/router/index.js:346:12)"
+}</script>
+<script type="text/plain" id="o-post401">HTTP/1.1 401 Unauthorized
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 966
+ETag: W/"3c6-GG+DUgl1CJUKKOuBFLG52trQkdM"
+Date: Wed, 02 Dec 2026 10:01:43 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{
+  "message": "Not authorized, no token",
+  "stack": "Error: Not authorized, no token\n    at needAdmin (/home/aman/my-node-app/practice/rest-server.js:18:17)\n    at Layer.handle [as handle_request] (/home/aman/my-node-app/node_modules/express/lib/router/layer.js:95:5)\n    at next (/home/aman/my-node-app/node_modules/express/lib/router/route.js:149:13)\n    at Route.dispatch (/home/aman/my-node-app/node_modules/express/lib/router/route.js:119:3)\n    at Layer.handle [as handle_request] (/home/aman/my-node-app/node_modules/express/lib/router/layer.js:95:5)\n    at /home/aman/my-node-app/node_modules/express/lib/router/index.js:284:15\n    at Function.process_params (/home/aman/my-node-app/node_modules/express/lib/router/index.js:346:12)\n    at next (/home/aman/my-node-app/node_modules/express/lib/router/index.js:280:10)\n    at /home/aman/my-node-app/node_modules/body-parser/lib/read.js:155:5\n    at AsyncResource.runInAsyncScope (node:async_hooks:214:14)"
+}</script>
+<script type="text/plain" id="o-post403">HTTP/1.1 403 Forbidden
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 972
+ETag: W/"3cc-8zss3vbe6XEJEd4U3DAi38Wm/TU"
+Date: Wed, 02 Dec 2026 10:01:43 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{
+  "message": "Sirf admin ye kar sakta hai",
+  "stack": "Error: Sirf admin ye kar sakta hai\n    at needAdmin (/home/aman/my-node-app/practice/rest-server.js:22:17)\n    at Layer.handle [as handle_request] (/home/aman/my-node-app/node_modules/express/lib/router/layer.js:95:5)\n    at next (/home/aman/my-node-app/node_modules/express/lib/router/route.js:149:13)\n    at Route.dispatch (/home/aman/my-node-app/node_modules/express/lib/router/route.js:119:3)\n    at Layer.handle [as handle_request] (/home/aman/my-node-app/node_modules/express/lib/router/layer.js:95:5)\n    at /home/aman/my-node-app/node_modules/express/lib/router/index.js:284:15\n    at Function.process_params (/home/aman/my-node-app/node_modules/express/lib/router/index.js:346:12)\n    at next (/home/aman/my-node-app/node_modules/express/lib/router/index.js:280:10)\n    at /home/aman/my-node-app/node_modules/body-parser/lib/read.js:155:5\n    at AsyncResource.runInAsyncScope (node:async_hooks:214:14)"
+}</script>
+<script type="text/plain" id="o-patch">HTTP/1.1 200 OK
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 55
+ETag: W/"37-iyTUvcTtfzoGEU62HwFAOddOV5E"
+Date: Wed, 02 Dec 2026 10:01:43 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{
+  "no": 12004,
+  "name": "Shatabdi",
+  "from": "NDLS",
+  "to": "CNB"
+}</script>
+<script type="text/plain" id="o-put">HTTP/1.1 200 OK
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 34
+ETag: W/"22-iwWcCJiN+m1V16mRSxvjjpQp/mk"
+Date: Wed, 02 Dec 2026 10:01:43 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{
+  "no": 12230,
+  "name": "Lucknow Mail"
+}</script>
+<script type="text/plain" id="o-del">HTTP/1.1 204 No Content
+X-Powered-By: Express
+Date: Wed, 02 Dec 2026 10:01:43 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+</script>
+<script type="text/plain" id="o-del404">HTTP/1.1 404 Not Found
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 962
+ETag: W/"3c2-IaNNfpLYi2JItRfIvCD2CCxWaMw"
+Date: Wed, 02 Dec 2026 10:01:43 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{
+  "message": "Train 12556 nahi mili",
+  "stack": "Error: Train 12556 nahi mili\n    at findTrain (/home/aman/my-node-app/practice/rest-server.js:31:11)\n    at /home/aman/my-node-app/practice/rest-server.js:76:17\n    at Layer.handle [as handle_request] (/home/aman/my-node-app/node_modules/express/lib/router/layer.js:95:5)\n    at next (/home/aman/my-node-app/node_modules/express/lib/router/route.js:149:13)\n    at needAdmin (/home/aman/my-node-app/practice/rest-server.js:24:3)\n    at Layer.handle [as handle_request] (/home/aman/my-node-app/node_modules/express/lib/router/layer.js:95:5)\n    at next (/home/aman/my-node-app/node_modules/express/lib/router/route.js:149:13)\n    at Route.dispatch (/home/aman/my-node-app/node_modules/express/lib/router/route.js:119:3)\n    at Layer.handle [as handle_request] (/home/aman/my-node-app/node_modules/express/lib/router/layer.js:95:5)\n    at /home/aman/my-node-app/node_modules/express/lib/router/index.js:284:15"
+}</script>
+<script type="text/plain" id="o-bug">HTTP/1.1 500 Internal Server Error
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 1083
+ETag: W/"43b-wkmMyMRlkpBcLOT0RQnJti4YNE0"
+Date: Wed, 02 Dec 2026 10:01:43 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{
+  "message": "Cannot read properties of undefined (reading 'seats')",
+  "stack": "TypeError: Cannot read properties of undefined (reading 'seats')\n    at /home/aman/my-node-app/practice/rest-server.js:84:27\n    at Layer.handle [as handle_request] (/home/aman/my-node-app/node_modules/express/lib/router/layer.js:95:5)\n    at next (/home/aman/my-node-app/node_modules/express/lib/router/route.js:149:13)\n    at Route.dispatch (/home/aman/my-node-app/node_modules/express/lib/router/route.js:119:3)\n    at Layer.handle [as handle_request] (/home/aman/my-node-app/node_modules/express/lib/router/layer.js:95:5)\n    at /home/aman/my-node-app/node_modules/express/lib/router/index.js:284:15\n    at Function.process_params (/home/aman/my-node-app/node_modules/express/lib/router/index.js:346:12)\n    at next (/home/aman/my-node-app/node_modules/express/lib/router/index.js:280:10)\n    at jsonParser (/home/aman/my-node-app/node_modules/body-parser/lib/types/json.js:117:7)\n    at Layer.handle [as handle_request] (/home/aman/my-node-app/node_modules/express/lib/router/layer.js:95:5)"
+}</script>
+<script type="text/plain" id="o-after">HTTP/1.1 200 OK
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 92
+ETag: W/"5c-+dVSfCHcuUJUg2iAipFNBg/nNgg"
+Date: Wed, 02 Dec 2026 10:01:43 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+[
+  {
+    "no": 12004,
+    "name": "Shatabdi",
+    "from": "NDLS",
+    "to": "CNB"
+  },
+  {
+    "no": 12230,
+    "name": "Lucknow Mail"
+  }
+]</script>
+<script type="text/plain" id="o-304">HTTP/1.1 304 Not Modified
+X-Powered-By: Express
+ETag: W/"37-iyTUvcTtfzoGEU62HwFAOddOV5E"
+Date: Wed, 02 Dec 2026 10:01:51 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+</script>
+<script type="text/plain" id="o-req">POST /api/trains HTTP/1.1
+Host: localhost:5000
+User-Agent: curl/8.5.0
+Accept: */*
+Content-Type: application/json
+Authorization: Bearer admin-token
+Content-Length: 57
+</script>
+
+<script>
+(function(){
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const R = (a,b) => { const o=[]; for(let i=a;i<=b;i++) o.push(i); return o; };
+const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const TAGS = {
+  start:["Shuruaat","#86A8FF"], req:["require — file load","#B596F5"], def:["Sirf define hua","#A3ABBD"],
+  call:["Function call","#86A8FF"], reg:["List mein register","#3CC2AC"], mw:["Middleware","#E5B64A"],
+  skip:["Skip","#A3ABBD"], match:["Match","#46B87A"], db:["Database","#3CC2AC"], res:["Response gaya","#46B87A"],
+  err:["Error","#F06A5E"], log:["Terminal log","#86A8FF"], cfg:["Config","#B596F5"], done:["Poora hua","#46B87A"],
+  inreq:["Request aayi","#86A8FF"], check:["Check","#E5B64A"], exp:["Export","#B596F5"], sec:["Security","#F06A5E"],
+  cloud:["Cloud","#86A8FF"], git:["Git","#E5B64A"], wait:["Intezaar","#E5B64A"]
+};
+function buildFiles(map){ Object.keys(map).forEach(k => { map[k].lines = document.getElementById(map[k].id).textContent.split("\n"); }); return map; }
+function quizSetup(QUIZ){
+  let answers = {};
+  function build(){
+    answers = {};
+    $("quiz").innerHTML = QUIZ.map((q,qi) =>
+      '<div class="q" data-q="'+qi+'"><h3>'+(qi+1)+'. '+esc(q[0])+'</h3><div class="q-opts">'+
+      q[1].map((o,oi) => '<button type="button" class="q-opt" data-o="'+oi+'">'+esc(o)+'</button>').join("")+
+      '</div><p class="q-why" hidden></p></div>').join("");
+    upd();
+  }
+  function upd(){
+    const d = Object.keys(answers).length, r = Object.values(answers).filter(Boolean).length;
+    $("score").textContent = d === 0 ? "Score: abhi shuru karo" : "Score: " + r + " / " + QUIZ.length + (d === QUIZ.length ? (r === QUIZ.length ? " — ekdum pakka!" : r >= 3 ? " — badhiya, thoda revise" : " — simulator ek baar aur chalao") : "");
+  }
+  $("quiz").addEventListener("click", e => {
+    const b = e.target.closest(".q-opt"); if(!b) return;
+    const box = b.closest(".q"), qi = +box.dataset.q, oi = +b.dataset.o, q = QUIZ[qi];
+    if(qi in answers) return;
+    answers[qi] = oi === q[2];
+    box.querySelectorAll(".q-opt").forEach((x,i) => { x.disabled = true; if(i === q[2]) x.classList.add("right"); else if(i === oi) x.classList.add("wrong"); });
+    const why = box.querySelector(".q-why");
+    why.innerHTML = (answers[qi] ? "<b>Sahi!</b> " : "<b>Nahi, sahi jawab hara wala hai.</b> ") + esc(q[3]);
+    why.hidden = false; upd();
+  });
+  $("qReset").addEventListener("click", build);
+  build();
+}
+function mistakesSetup(MIST){
+  $("mistakes").innerHTML = MIST.map(m =>
+    '<li class="mistake"><div><h3>'+esc(m[0])+'</h3><p>'+esc(m[1])+'</p>'+(m[2]?'<span class="errmsg">'+esc(m[2])+'</span>':'')+'</div>'+
+    '<div class="pair"><pre class="bad">'+m[3].split("\n").map(l=>hl(l,"js")).join("\n")+'</pre><pre class="good">'+m[4].split("\n").map(l=>hl(l,"js")).join("\n")+'</pre></div></li>').join("");
+}
+function checklistSetup(id, key, items){
+  let st = {}; try { st = JSON.parse(localStorage.getItem(key) || "{}") || {}; } catch(e){ st = {}; }
+  const el = $(id);
+  el.innerHTML = items.map((t,i) => '<li><label><input type="checkbox" data-i="'+i+'"'+(st[i]?" checked":"")+'><span>'+t+'</span></label></li>').join("");
+  el.addEventListener("change", e => { const c = e.target.closest("input"); if(!c) return; st[c.dataset.i] = c.checked; try { localStorage.setItem(key, JSON.stringify(st)); } catch(err){} });
+}
+const FILES = buildFiles({
+  "practice/rest-server.js": {id:"f-rs", lang:"js"},
+  "src/routes/productRoutes.js": {id:"f-pr", lang:"js"}
+});
+const TREE = [
+  {name:"my-node-app/", d:0},
+  {name:"practice/", d:1},
+  {key:"x5", name:"(pichhle parts ki files …)", d:2},
+  {key:"practice/rest-server.js", name:"rest-server.js", d:2, isNew:true},
+  {name:"src/", d:1},
+  {key:"x1", name:"app.js", d:2},
+  {key:"x2", name:"middlewares/errorMiddleware.js", d:2},
+  {name:"routes/", d:2},
+  {key:"src/routes/productRoutes.js", name:"productRoutes.js", d:3},
+  {key:"x3", name:"controllers/ · models/ …", d:2}
+];
+const EXT = [{key:"term", name:"⌨️ Terminal"},{key:"client", name:"📮 Postman / curl"},{key:"wire", name:"🔌 Network pe kya gaya"}];
+const T = id => document.getElementById(id).textContent.replace(/\n+$/,"");
+const R9 = {}; ["get","getone","post","post400","post401","post403","patch","put","del","del404","bug","after","304","req"].forEach(k => R9[k] = T("o-"+k));
+const BOOT9 = ["$ node practice/rest-server.js","REST server port 5000 pe chal raha hai"];
+const C = ["Express (request aayi)"];
+const AD = "Authorization: Bearer admin-token";
+
+const SCN = [
+/* ===== 1. Request aur response ka andar ===== */
+{ id:"wire", emoji:"🔌", name:"Request aur response", sub:"headers ka asli roop",
+  intro:"Postman sundar dikhata hai, par network pe sirf text jaata hai. Ek POST request aur uska jawab — bilkul waise jaise curl ne dikhaya.",
+  pre:BOOT9, respEmpty:"Abhi koi request nahi aayi.",
+  steps:[
+  {x:{g:"wire",icon:"📤",title:"Request — jo client ne bheja (curl -v)",body:R9.req+'\n\n{"no":12392,"name":"Shramjeevi","from":"NDLS","to":"RGD"}'}, k:"inreq", t:"Request ke 4 hisse",
+   d:"<b>Line 1:</b> method + path + HTTP version — <code>POST /api/trains HTTP/1.1</code><br><b>Headers:</b> <code>Host</code>, <code>User-Agent</code> (kaunsa client), <code>Accept</code> (kya chahiye), <code>Content-Type</code> (body kis format mein), <code>Authorization</code> (token), <code>Content-Length</code> (body kitne bytes)<br><b>Khaali line</b>, phir <b>body</b>.", s:C},
+  {f:"practice/rest-server.js", l:[6], k:"mw", t:"Content-Type dekh ke express.json() ne body padhi", d:"Part 0B: header <code>application/json</code> tha, isliye <code>req.body</code> object bana.", s:["Express","express.json()"]},
+  {f:"practice/rest-server.js", l:[15], k:"check", t:"req.headers.authorization", d:"Express saare headers <code>req.headers</code> mein deta hai — naam <b>lowercase</b> mein. Postman mein <code>Authorization</code> likho, yahan <code>authorization</code> milega.", s:["Express","needAdmin"]},
+  {f:"practice/rest-server.js", l:[53,54,55], k:"res", t:"201 + JSON", d:"", s:["Express","(req, res) => { … }  POST"]},
+  {x:{g:"wire",icon:"📥",title:"Response headers",body:"HTTP/1.1 201 Created\nX-Powered-By: Express\nContent-Type: application/json; charset=utf-8\nContent-Length: 57\nETag: W/\"39-ex9TivcLsn2FpPALSsvHrtZNmAc\"\nDate: Wed, 02 Dec 2026 10:01:51 GMT\nConnection: keep-alive\nKeep-Alive: timeout=5"}, k:"res", t:"Response ke headers — Express ne khud lagaye",
+   d:"<b>Status line:</b> <code>201 Created</code>.<br><code>Content-Type</code> — <code>res.json()</code> ne lagaya.<br><code>ETag</code> — body ka ek chhota fingerprint (caching ke liye, aage dekhoge).<br><code>X-Powered-By: Express</code> — batata hai server Express hai. Production mein ise band karte hain: <code>app.disable('x-powered-by')</code>.", s:["(request khatam)"]},
+  {x:{g:"client",icon:"📮",title:"Pehle se data hai?",body:"GET /api/trains/12004\nIf-None-Match: W/\"37-iyTUvcTtfzoGEU62HwFAOddOV5E\"\n\n(pichhli baar mila ETag wapas bheja)"}, k:"inreq", t:"Browser: \"mere paas ye version hai\"", d:"Browser ye header khud bhejta hai jab uske paas pichhla jawab rakha ho.", s:C},
+  {f:"practice/rest-server.js", l:[42,43], k:"res", t:"Data badla nahi → 304, body nahi",
+   d:"Express ne naya ETag banaya, woh client wale se match hua — to body bheji hi nahi. <b>304 Not Modified</b> = \"jo tumhare paas hai wahi use karo.\" Bandwidth bachi. (Tumhara code wahi hai — Express ne ye khud kiya.)", r:{c:304,t:"Not Modified",b:R9["304"]}},
+  {x:{g:"wire",icon:"🧭",title:"Yaad rakho",body:"Request  = method + URL + headers + body\nResponse = status + headers + body\nContent-Type  → body ka format\nAuthorization → kaun ho\nETag / 304    → caching",cls:"ok"}, k:"done", t:"HTTP bas itna hi hai", d:"", s:["(khatam)"]}
+  ]},
+
+/* ===== 2. Paanch methods ===== */
+{ id:"crud", emoji:"🚆", name:"Paanch methods", sub:"GET · POST · PATCH · PUT · DELETE",
+  intro:"Ek hi resource — trains. Ek ke baad ek har method chalate hain, aur aakhir mein GET karke dekhte hain ki data ka kya haal hua. PUT aur PATCH ka farak dhyaan se.",
+  pre:BOOT9, respEmpty:"Abhi koi request nahi aayi.",
+  steps:[
+  {f:"practice/rest-server.js", l:R(8,11), k:"def", t:"Data memory mein — do trains", d:"DB nahi, ek array (Part 0B). Server band → data reset."},
+  {x:{g:"client",icon:"📮",title:"curl",body:"GET /api/trains"}, k:"inreq", t:"GET — sab trains", d:"", s:C},
+  {f:"practice/rest-server.js", l:[37,38], k:"res", t:"200 OK", d:"Padhne se kuch nahi badla. GET hamesha <b>safe</b>.", r:{c:200,t:"OK",b:R9.get}},
+  {x:{g:"client",icon:"📮",title:"curl",body:"GET /api/trains/12004"}, k:"inreq", t:"GET — ek train", d:"<code>:no</code> = <code>req.params.no</code> (Part 4). Dhyaan: params hamesha <b>string</b>, isliye <code>Number(…)</code>.", s:C},
+  {f:"practice/rest-server.js", l:[28,43], k:"res", t:"find se mili → 200", d:"", r:{c:200,t:"OK",b:R9.getone}},
+  {x:{g:"client",icon:"📮",title:"curl",body:"POST /api/trains\n"+AD+'\n\n{"no":12556,"name":"Gorakhdham","from":"HSR","to":"GKP"}'}, k:"inreq", t:"POST — nayi train", d:"", s:C},
+  {f:"practice/rest-server.js", l:[48,53,54,55], k:"res", t:"201 Created", d:"Naya bana to <b>201</b>, 200 nahi. Client ko pata chalta hai ki sach mein kuch bana.", r:{c:201,t:"Created",b:R9.post}},
+  {x:{g:"client",icon:"📮",title:"curl",body:"PATCH /api/trains/12004\n"+AD+'\n\n{"to":"CNB"}'}, k:"inreq", t:"PATCH — sirf 'to' badlo", d:"", s:C},
+  {f:"practice/rest-server.js", l:[69,70,71], k:"res", t:"PATCH: baaki fields salaamat",
+   d:"<code>Object.assign</code> ne sirf <code>to</code> badla. <code>name</code>, <code>from</code> wahi rahe.", r:{c:200,t:"OK",b:R9.patch}},
+  {x:{g:"client",icon:"📮",title:"curl",body:"PUT /api/trains/12230\n"+AD+'\n\n{"name":"Lucknow Mail"}     ← sirf name bheja'}, k:"inreq", t:"PUT — sirf name bheja", d:"", s:C},
+  {f:"practice/rest-server.js", l:[61,62,63,64], k:"err", t:"PUT: from aur to GAYAB!",
+   d:"PUT = <b>poora</b> object badlo. Jo nahi bheja woh <code>undefined</code> hua — aur JSON mein undefined gayab ho jaata hai (Part 0B). Isliye PUT mein hamesha poora object bhejo, thoda badalna ho to PATCH.", r:{c:200,t:"OK",b:R9.put}},
+  {x:{g:"client",icon:"📮",title:"curl",body:"DELETE /api/trains/12556\n"+AD}, k:"inreq", t:"DELETE", d:"", s:C},
+  {f:"practice/rest-server.js", l:[77,78], k:"res", t:"204 No Content — body hi nahi",
+   d:"<code>res.status(204).end()</code> — kaam ho gaya, bhejne ko kuch nahi. Headers dekho: <code>Content-Type</code> bhi nahi hai. (Part 4 mein humne 200 + message bheja tha — woh bhi chalta hai.)", r:{c:204,t:"No Content",b:R9.del}},
+  {x:{g:"client",icon:"📮",title:"curl",body:"GET /api/trains"}, k:"inreq", t:"Aakhir mein — data ka haal", d:"", s:C},
+  {f:"practice/rest-server.js", l:[38], k:"done", t:"Saare badlaav ek saath",
+   d:"12004 ka <code>to</code> ab <code>CNB</code> (PATCH). 12230 ke paas sirf <code>no</code> aur <code>name</code> (PUT ne baaki uda diya). 12556 gayab (DELETE).", r:{c:200,t:"OK",b:R9.after}, s:["(khatam)"]}
+  ]},
+
+/* ===== 3. Status codes ===== */
+{ id:"codes", emoji:"🚦", name:"4xx aur 5xx", sub:"400 · 401 · 403 · 404 · 500",
+  intro:"Ab galtiyan. Har ek ka status alag hai — kyunki har galti ka zimmedaar alag hai. Saare body tumhare asli errorHandler ne banaye.",
+  pre:BOOT9, respEmpty:"Abhi koi request nahi aayi.",
+  steps:[
+  {x:{g:"client",icon:"📮",title:"curl",body:"POST /api/trains\n"+AD+'\n\n{"name":"Gorakhdham"}     ← no nahi'}, k:"inreq", t:"Adhoora data", d:"", s:C},
+  {f:"practice/rest-server.js", l:[49,50,51], k:"err", t:"400 Bad Request — client ka data galat",
+   d:"Status pehle set kiya, phir throw. Ye route async nahi hai, isliye Express 4 throw ko <b>khud</b> pakad ke errorHandler ko de deta hai. (Async ho to asyncHandler chahiye — Part 0C.)", r:{c:400,t:"Bad Request",b:R9.post400}},
+  {x:{g:"client",icon:"📮",title:"curl",body:'POST /api/trains\n(koi Authorization header nahi)'}, k:"inreq", t:"Bina token", d:"", s:C},
+  {f:"practice/rest-server.js", l:R(16,19), k:"err", t:"401 — kaun ho, pata nahi", d:"Naam <i>Unauthorized</i> hai, par asal matlab <b>unauthenticated</b> — pehchaan nahi hui.", r:{c:401,t:"Unauthorized",b:R9.post401}},
+  {x:{g:"client",icon:"📮",title:"curl",body:"POST /api/trains\nAuthorization: Bearer user-token"}, k:"inreq", t:"Token hai, par admin ka nahi", d:"", s:C},
+  {f:"practice/rest-server.js", l:R(20,23), k:"err", t:"403 — pehchaan liya, ijazat nahi", d:"Part 8 ka <code>authorize</code> bhi yahi karta hai.", r:{c:403,t:"Forbidden",b:R9.post403}},
+  {x:{g:"client",icon:"📮",title:"curl",body:"DELETE /api/trains/12556\n"+AD+"\n\n(ye pehle hi delete ho chuki)"}, k:"inreq", t:"Jo hai hi nahi, use delete", d:"", s:C},
+  {f:"practice/rest-server.js", l:R(29,32), k:"err", t:"404 — cheez nahi mili", d:"<code>findTrain</code> ek jagah, har route mein kaam aaya — GET, PUT, PATCH, DELETE.", r:{c:404,t:"Not Found",b:R9.del404}},
+  {x:{g:"client",icon:"📮",title:"curl",body:"GET /api/bug"}, k:"inreq", t:"Server ka bug", d:"", s:C},
+  {f:"practice/rest-server.js", l:[83,84], k:"err", t:"500 — galti server ki",
+   d:"Kisi ne status set nahi kiya, errorHandler ne 500 banaya. <b>500 kabhi jaan-boojh ke mat bhejo</b> — iska matlab hai tumhare code mein bug hai, log dekho aur theek karo.", r:{c:500,t:"Internal Server Error",b:R9.bug}},
+  {f:"src/routes/productRoutes.js", l:[16,17,18,22,23,24,25], k:"done", t:"Tumhara productRoutes — REST ke hisaab se",
+   d:"<code>/</code> pe GET (sab) aur POST (naya). <code>/:id</code> pe GET, PUT, DELETE. Ek URL, method se kaam badalta hai — yahi REST hai.", s:["(khatam)"]}
+  ]}
+];
+
+/* ---------- Highlighter ---------- */
+const TOK = /(\/\/.*$|\/\*.*?\*\/)|(`(?:[^`\\]|\\.)*`|'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")|\b(const|let|async|await|require|return|if|try|catch|new|true|false|null|module|exports|function|typeof|throw)\b|\b(\d+)\b/g;
+function hl(line, lang){
+  if(lang === "env"){
+    const i = line.indexOf("=");
+    if(i < 0) return esc(line);
+    return '<span class="t-key">'+esc(line.slice(0,i))+'</span>='+'<span class="t-s">'+esc(line.slice(i+1))+'</span>';
+  }
+  let out = "", last = 0, m;
+  TOK.lastIndex = 0;
+  while((m = TOK.exec(line))){
+    out += esc(line.slice(last, m.index));
+    const cls = m[1] ? "c" : m[2] ? "s" : m[3] ? "k" : "n";
+    out += '<span class="t-'+cls+'">'+esc(m[0])+'</span>';
+    last = TOK.lastIndex;
+  }
+  return out + esc(line.slice(last));
+}
+
+/* ---------- State ---------- */
+let si = 0, cur = 0, timer = null;
+
+function buildTabs(){
+  $("tabs").innerHTML = SCN.map((s,i) =>
+    '<button class="tab" role="tab" type="button" data-i="'+i+'" aria-selected="'+(i===si)+'"><b>'+s.emoji+' '+esc(s.name)+'</b><span>'+esc(s.sub)+'</span></button>'
+  ).join("");
+}
+function buildTrack(){
+  const sc = SCN[si];
+  $("track").innerHTML = sc.steps.map((s,i) =>
+    '<button type="button" data-i="'+i+'" class="'+(s.k==="err"?"err":"")+'" aria-label="Step '+(i+1)+': '+esc(s.t)+'" title="'+(i+1)+'. '+esc(s.t)+'"></button>'
+  ).join("");
+}
+function lineLabel(l){
+  if(!l || !l.length) return "";
+  if(l.length === 1) return "Line " + l[0];
+  const mn = Math.min.apply(null,l), mx = Math.max.apply(null,l);
+  return (mx - mn + 1 === l.length) ? "Lines " + mn + "–" + mx : "Lines " + l.join(", ");
+}
+
+function render(scrollCode){
+  const sc = SCN[si], steps = sc.steps, st = steps[cur], n = steps.length;
+
+  document.querySelectorAll(".tab").forEach((b,i) => b.setAttribute("aria-selected", String(i===si)));
+  $("scnIntro").textContent = sc.intro;
+
+  /* track */
+  const tb = $("track").children;
+  for(let i=0;i<tb.length;i++){
+    tb[i].classList.toggle("done", i < cur);
+    tb[i].classList.toggle("cur", i === cur);
+    if(i === cur) tb[i].setAttribute("aria-current","step"); else tb[i].removeAttribute("aria-current");
+  }
+  const tk = $("track"), cb = tb[cur];
+  if(cb){ tk.scrollTo({left: Math.max(0, cb.offsetLeft - tk.clientWidth/2), behavior: reduceMotion ? "auto" : "smooth"}); }
+
+  /* board */
+  $("stepNo").textContent = "Step " + (cur+1) + " / " + n;
+  const tg = TAGS[st.k] || TAGS.call;
+  $("stepTag").innerHTML = '<i style="background:'+tg[1]+'"></i>' + esc(tg[0]);
+  $("stepTitle").textContent = st.t;
+  $("stepText").innerHTML = st.d;
+
+  /* code panel */
+  const body = $("codeBody");
+  if(st.f){
+    const F = FILES[st.f], on = new Set(st.l || []);
+    $("codePath").textContent = st.f;
+    $("codeLine").textContent = lineLabel(st.l);
+    body.innerHTML = '<div class="lines">' + F.lines.map((ln,i) =>
+      '<div class="ln'+(on.has(i+1)?" on":"")+'"><span class="no">'+(i+1)+'</span><span class="tx">'+(hl(ln, F.lang) || " ")+'</span></div>'
+    ).join("") + '</div>';
+    const first = body.querySelector(".ln.on");
+    if(first){
+      const top = first.offsetTop - body.clientHeight/3;
+      body.scrollTo({top: Math.max(0, top), behavior: (reduceMotion || !scrollCode) ? "auto" : "smooth"});
+    }
+  } else {
+    const x = st.x;
+    $("codePath").textContent = "Bahar ki duniya";
+    $("codeLine").textContent = x.title;
+    body.innerHTML = '<div class="ext-card '+(x.cls||"")+'"><div class="big" aria-hidden="true">'+x.icon+'</div><h4>'+esc(x.title)+'</h4><pre>'+esc(x.body)+'</pre></div>';
+    body.scrollTop = 0;
+  }
+
+  /* files tree */
+  const seen = new Set();
+  for(let i=0;i<=cur;i++){ const s = steps[i]; if(s.f) seen.add(s.f); if(s.x) seen.add("x:"+s.x.g); }
+  $("tree").innerHTML = TREE.map(r => {
+    if(!r.key) return '<div class="tree-row folder" style="padding-left:'+(6+r.d*14)+'px"><span class="dot"></span>'+esc(r.name)+'</div>';
+    const cls = (st.f===r.key ? " on" : "") + (seen.has(r.key) ? " seen" : "");
+    return '<div class="tree-row'+cls+'" style="padding-left:'+(6+r.d*14)+'px"><span class="dot"></span><span class="tnm">'+esc(r.name)+'</span>'+(r.isNew?'<span class="newb">naya</span>':'')+'</div>';
+  }).join("");
+  $("ext").innerHTML = EXT.map(e => {
+    const cls = (st.x && st.x.g===e.key ? " on" : "") + (seen.has("x:"+e.key) ? " seen" : "");
+    return '<div class="tree-row'+cls+'" style="font-family:var(--body);font-size:14px"><span class="dot"></span>'+esc(e.name)+'</div>';
+  }).join("");
+
+  /* stack */
+  let stack = null;
+  for(let i=cur;i>=0;i--){ if(steps[i].s){ stack = steps[i].s; break; } }
+  stack = stack || ["node server.js"];
+  $("stack").innerHTML = stack.map((s,i) =>
+    '<li style="padding-left:'+(i*12)+'px">'+(i ? '<span class="arr">↳ </span>' : '')+esc(s)+'</li>'
+  ).join("");
+
+  /* terminal */
+  const tl = (sc.pre||[]).map(t => '<span class="old">'+esc(t)+'</span>');
+  for(let i=0;i<=cur;i++){
+    if(steps[i].o) steps[i].o.split("\n").forEach(t => tl.push('<span class="'+(i===cur?"new":"")+'">'+esc(t)+'</span>'));
+  }
+  const term = $("term");
+  term.innerHTML = tl.length ? tl.join("\n") : '<span class="old">(abhi terminal khaali hai)</span>';
+  term.scrollTop = term.scrollHeight;
+
+  /* response */
+  let r = null;
+  for(let i=cur;i>=0;i--){ if(steps[i].r){ r = steps[i].r; break; } }
+  $("resp").innerHTML = r
+    ? '<span class="status s'+Math.floor(r.c/100)+'">'+r.c+' '+esc(r.t)+'</span><pre>'+esc(r.b)+'</pre>'
+    : '<div class="empty">'+esc(sc.respEmpty)+'</div>';
+
+  /* controls */
+  $("bPrev").disabled = cur === 0;
+  $("bReset").disabled = cur === 0;
+  const last = cur === n-1;
+  $("bNext").textContent = last ? (si < SCN.length-1 ? "Agla scenario" : "Sab ho gaya 🎉") : "Aage";
+  $("bNext").disabled = last && si === SCN.length-1;
+  if(last && timer) stopAuto();
+}
+
+function go(i, scroll){ const n = SCN[si].steps.length; cur = Math.max(0, Math.min(n-1, i)); render(scroll !== false); }
+function setScn(i){ stopAuto(); si = i; cur = 0; buildTrack(); render(false); }
+function next(){
+  const n = SCN[si].steps.length;
+  if(cur < n-1) go(cur+1);
+  else if(si < SCN.length-1){ setScn(si+1); document.querySelector('.tab[data-i="'+si+'"]').scrollIntoView({block:"nearest",inline:"nearest"}); }
+}
+function prev(){ if(cur > 0) go(cur-1); }
+function stopAuto(){ if(timer){ clearInterval(timer); timer = null; } $("bAuto").textContent = "Auto chalao"; }
+function toggleAuto(){
+  if(timer){ stopAuto(); return; }
+  if(cur === SCN[si].steps.length-1) go(0);
+  $("bAuto").textContent = "Roko";
+  timer = setInterval(() => { if(cur < SCN[si].steps.length-1) go(cur+1); else stopAuto(); }, 3200);
+}
+
+$("tabs").addEventListener("click", e => { const b = e.target.closest(".tab"); if(b) setScn(+b.dataset.i); });
+$("track").addEventListener("click", e => { const b = e.target.closest("button"); if(b){ stopAuto(); go(+b.dataset.i); } });
+$("bNext").addEventListener("click", () => { stopAuto(); next(); });
+$("bPrev").addEventListener("click", () => { stopAuto(); prev(); });
+$("bReset").addEventListener("click", () => { stopAuto(); go(0); });
+$("bAuto").addEventListener("click", toggleAuto);
+document.addEventListener("keydown", e => {
+  if(e.altKey || e.ctrlKey || e.metaKey) return;
+  const t = e.target; if(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+  if(e.key === "ArrowRight"){ e.preventDefault(); stopAuto(); next(); }
+  else if(e.key === "ArrowLeft"){ e.preventDefault(); stopAuto(); prev(); }
+});
+
+buildTabs(); buildTrack(); render(false);
+
+/* ---------- Hero stop animation index ---------- */
+document.querySelectorAll(".stops").forEach((ol, k) => { ol.querySelectorAll("li").forEach((li,i) => li.style.setProperty("--i", i + k*4)); });
+
+mistakesSetup([
+  ["Naya banne pe 200 bheja","Kaam chal jaata hai, par client ko pata nahi chalta ki kuch bana. Banane pe 201.","",
+   "res.status(200).json(product); // POST mein","res.status(201).json(product); // POST mein"],
+  ["PUT se thoda badalne ki koshish","PUT poora object badalta hai — jo nahi bheja woh gaya. Asli test mein from aur to ud gaye.","Response: { \"no\": 12230, \"name\": \"Lucknow Mail\" }",
+   "PUT /api/trains/12230\n{ \"name\": \"Lucknow Mail\" }","PATCH /api/trains/12230\n{ \"name\": \"Lucknow Mail\" }"],
+  ["URL mein verb","Method hi batata hai kya karna hai. URL sirf cheez ka naam.","",
+   "POST /api/deleteTrain?no=12004","DELETE /api/trains/12004"],
+  ["401 aur 403 ulta","Token hi nahi → 401. Token hai par ijazat nahi → 403. Ulta bhejoge to frontend galat screen dikhayega (login page vs 'ijazat nahi').","",
+   "if (!req.user) res.status(403);","if (!req.user) res.status(401);\nif (!isAdmin) res.status(403);"],
+  ["204 ke saath body bhejna","204 ka matlab hi 'koi content nahi' hai — HTTP mein 204 ki body bheji hi nahi jaati.","",
+   "res.status(204).json({ message: 'Deleted' });","res.status(204).end();\n// ya: res.status(200).json({ message: 'Deleted' });"],
+  ["Header ka naam capital mein padha","Node saare request header names lowercase kar deta hai.","Output: undefined",
+   "req.headers.Authorization","req.headers.authorization"],
+  ["req.params ko number samjha","URL se aayi har cheez string hai. === se number compare kiya to kabhi match nahi.","Train nahi milti → 404",
+   "trains.find((t) => t.no === req.params.no)","trains.find((t) => t.no === Number(req.params.no))"]
+]);
+
+checklistSetup("practice", "rest-practice-v1", [
+  "<code>rest-server.js</code> chalao aur Postman se simulator ki saari requests bhejo. Har response ka status aur headers dekho (Postman mein <b>Headers</b> tab).",
+  "Postman mein ek hi GET do baar bhejo. Headers mein <code>ETag</code> dhoondho. (Postman khud If-None-Match nahi bhejta — header khud jodo aur 304 dekho.)",
+  "PUT aur PATCH dono se 12230 ka sirf <code>name</code> badlo. Dono ke baad GET karke farak likho.",
+  "Ek <code>GET /api/trains?from=NDLS</code> filter banao (<code>req.query</code> + <code>filter</code>).",
+  "<code>app.disable('x-powered-by')</code> lagao aur check karo ki header gayab hua.",
+  "Apne project ke saare routes ki list banao: method + URL + kaunsa status code. Koi URL mein verb to nahi?",
+  "Apne project mein <code>PATCH /api/products/:id</code> jodo (sirf bheji hui fields), aur PUT ko poora object maangne do.",
+  "Ek naya resource <b>orders</b> shuru se banao: model, Zod schema, routes (REST), protect, authorize. Har status code (200, 201, 204, 400, 401, 403, 404) Postman se nikaal ke dikhao."
+]);
+
+quizSetup([
+  ["Naya product banaya. Kaunsa status?", ["200","201","204","202"], 1, "201 Created — asli POST response mein yahi aaya."],
+  ["PUT /trains/12230 mein sirf { name } bheja. from aur to ka kya hua?", ["Wahi rahe","Gayab ho gaye","Error aaya","null ho gaye"], 1, "PUT poora object badalta hai. Asli response mein sirf no aur name bache."],
+  ["Token bheja, par user admin nahi. Status?", ["400","401","403","404"], 2, "Pehchaan ho gayi (token sahi), ijazat nahi → 403."],
+  ["DELETE ke baad 204 aaya. Response mein kya hota hai?", ["JSON message","Khaali body","Delete hua object","Error"], 1, "204 No Content — body nahi. Asli response mein Content-Type header bhi nahi tha."],
+  ["Kaunsa URL REST ke hisaab se sahi hai?", ["GET /api/getProducts","POST /api/products/delete/5","GET /api/products?category=mobile","GET /api/Product_List"], 2, "Plural noun, filter query mein, verb nahi."],
+  ["500 status ka matlab?", ["Client ne galat data bheja","Login nahi hai","Server ke code mein galti","Cheez nahi mili"], 2, "5xx = server ki galti. Log dekho aur bug theek karo."]
+]);
+
+})();
+</script>
+</body>
+</html>

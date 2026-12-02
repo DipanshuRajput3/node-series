@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="author" content="Dipanshu Rajput">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Deploy — Node.js API internet pe, Hinglish mein</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Hind:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EBEEF3;--surface:#FFFFFF;--surface-2:#F2F4F8;--ink:#1B1F3B;--muted:#566079;--line:#D3D9E4;
+  --board:#F4C430;--board-ink:#1B1F3B;
+  --go:#1E7F47;--stop:#C23A2F;--wait:#9A6600;--info:#2B59C3;--req:#7B4FC9;--db:#0F7A69;
+  --code-bg:#1B1F3B;--code-ink:#DCE1EF;--code-ln:#69718F;--code-hl:rgba(244,196,48,.15);
+  --track:#A3ABBD;
+  --display:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --body:"Hind",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#131626;--surface:#1B1F33;--surface-2:#23283F;--ink:#E6E9F3;--muted:#9AA2BA;--line:#2F3552;
+    --go:#46B87A;--stop:#F06A5E;--wait:#E5B64A;--info:#86A8FF;--req:#B596F5;--db:#3CC2AC;
+    --code-bg:#0E1120;--code-ln:#5E6788;--code-hl:rgba(244,196,48,.13);--track:#4A5273;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#131626;--surface:#1B1F33;--surface-2:#23283F;--ink:#E6E9F3;--muted:#9AA2BA;--line:#2F3552;
+  --go:#46B87A;--stop:#F06A5E;--wait:#E5B64A;--info:#86A8FF;--req:#B596F5;--db:#3CC2AC;
+  --code-bg:#0E1120;--code-ln:#5E6788;--code-hl:rgba(244,196,48,.13);--track:#4A5273;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+img,svg{max-width:100%}
+code{font-family:var(--mono);font-size:.84em;background:var(--surface-2);border:1px solid var(--line);padding:0 5px;border-radius:4px;white-space:nowrap}
+b,strong{font-weight:700}
+:focus-visible{outline:3px solid var(--info);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1260px;margin:0 auto;padding:0 20px}
+
+/* ---------- Hero ---------- */
+.hero{padding:56px 20px 30px}
+.hero h1{font-family:var(--display);font-stretch:118%;font-weight:850;font-size:clamp(38px,7.2vw,86px);line-height:.98;letter-spacing:-.02em;margin:0 0 20px;max-width:15ch}
+.lede{font-size:clamp(17px,1.6vw,20px);max-width:62ch;margin:0 0 34px;color:var(--ink)}
+.lede span{color:var(--muted)}
+.metros{display:grid;grid-template-columns:minmax(0,1fr);gap:26px;margin:0 0 34px}
+.metro{min-width:0}
+.metro-name{display:flex;align-items:baseline;gap:10px;font-weight:700;font-size:16px}
+.metro-name small{font-weight:500;color:var(--muted);font-size:14px}
+.stops{display:flex;list-style:none;margin:0;padding:10px 0 6px;overflow-x:auto;scrollbar-width:thin}
+.stops li{flex:0 0 auto;position:relative;padding:30px 22px 0 0;font-family:var(--mono);font-size:13px;white-space:nowrap}
+.stops li::before{content:"";position:absolute;top:10px;left:0;right:0;height:6px;background:var(--c);border-radius:0}
+.stops li:first-child::before{border-radius:3px 0 0 3px}
+.stops li:last-child::before{right:auto;width:18px;border-radius:0 3px 3px 0}
+.stops li::after{content:"";position:absolute;top:4px;left:0;width:18px;height:18px;border-radius:50%;background:var(--surface);border:4px solid var(--track);animation:lit .35s ease-out forwards;animation-delay:calc(var(--i,0) * 70ms + 200ms)}
+@keyframes lit{to{border-color:var(--c)}}
+@media (prefers-reduced-motion: reduce){.stops li::after{animation:none;border-color:var(--c)}html{scroll-behavior:auto}}
+.cta{display:inline-block;background:var(--board);color:var(--board-ink);font-weight:700;text-decoration:none;padding:12px 20px;border-radius:6px;box-shadow:inset 0 0 0 3px var(--board),inset 0 0 0 5px var(--board-ink);font-size:17px}
+
+/* ---------- Sections ---------- */
+.sec{padding:46px 20px}
+.sec h2{font-family:var(--display);font-stretch:112%;font-weight:800;font-size:clamp(26px,3.4vw,40px);line-height:1.08;margin:0 0 10px;letter-spacing:-.01em}
+.sec-lede{max-width:68ch;margin:0 0 22px;color:var(--muted)}
+.sec-lede b{color:var(--ink)}
+hr.rule{border:0;border-top:1px solid var(--line);margin:0}
+
+/* ---------- Simulator ---------- */
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.tab{display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:8px 12px 7px;font:inherit;cursor:pointer;max-width:230px;line-height:1.3}
+.tab b{font-size:15px;font-weight:700}
+.tab span{font-size:13px;color:var(--muted);margin-top:2px}
+.tab:hover{border-color:var(--ink)}
+.tab[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.tab[aria-selected="true"] span{color:inherit;opacity:.78}
+.scn-intro{margin:14px 0 4px;max-width:80ch;color:var(--muted);font-size:16px}
+.track{display:flex;align-items:center;overflow-x:auto;padding:10px 2px 12px;position:relative;scrollbar-width:thin;margin-bottom:6px}
+.track button{flex:0 0 auto;width:24px;height:28px;border:0;background:transparent;position:relative;cursor:pointer;padding:0}
+.track button::before{content:"";position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;background:var(--track)}
+.track button:first-child::before{left:50%}
+.track button:last-child::before{right:50%}
+.track button::after{content:"";position:absolute;left:50%;top:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:var(--surface);border:3px solid var(--track)}
+.track button.err::after{border-color:var(--stop)}
+.track button.done::before{background:var(--ink)}
+.track button.done::after{background:var(--ink);border-color:var(--ink)}
+.track button.done.err::after{background:var(--stop);border-color:var(--stop)}
+.track button.cur::before{background:linear-gradient(90deg,var(--ink) 50%,var(--track) 50%)}
+.track button.cur::after{width:20px;height:20px;margin:-10px 0 0 -10px;background:var(--board);border:3px solid var(--board-ink)}
+
+.sim{display:grid;gap:14px;grid-template-columns:230px minmax(0,1fr) minmax(0,390px);grid-template-rows:auto 1fr auto;grid-template-areas:"files code explain" "files code ctrl" "stack term resp";align-items:start}
+.files{grid-area:files}.code{grid-area:code}.explain{grid-area:explain}.ctrl{grid-area:ctrl}.stack{grid-area:stack}.term{grid-area:term}.resp{grid-area:resp}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.panel h3{font-size:14px;font-weight:600;color:var(--muted);margin:0 0 8px;font-family:var(--body)}
+.panel h3 + * {margin-top:0}
+.files h3:not(:first-child){margin-top:16px}
+.tree-row{display:flex;align-items:center;gap:7px;padding:3px 6px;border-radius:6px;font-family:var(--mono);font-size:12.5px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tree-row .dot{flex:0 0 7px;width:7px;height:7px;border-radius:50%;border:1.5px solid var(--track)}
+.tree-row.folder{color:var(--muted)}
+.tree-row.folder .dot{visibility:hidden}
+.tree-row.seen .dot{background:var(--go);border-color:var(--go)}
+.tree-row.on{background:var(--board);color:var(--board-ink);font-weight:600}
+.tree-row.on .dot{background:var(--board-ink);border-color:var(--board-ink)}
+.legend-mini{font-size:12.5px;color:var(--muted);margin-top:12px;line-height:1.4}
+
+.code{background:var(--code-bg);border:0;padding:0;overflow:hidden;align-self:stretch;display:flex;flex-direction:column}
+.code-head{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.08);color:#C9CFE0;font-family:var(--mono);font-size:12.5px}
+.code-head #codePath{color:#fff;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.code-head #codeLine{color:var(--board);white-space:nowrap}
+.code-body{overflow:auto;padding:10px 0 14px;position:relative;font-family:var(--mono);font-size:13.5px;line-height:1.7;color:var(--code-ink);max-height:520px;flex:1}
+.lines{display:inline-block;min-width:100%}
+.ln{display:flex;white-space:pre;border-left:3px solid transparent;padding-right:16px;transition:background .2s}
+.ln .no{flex:0 0 42px;text-align:right;padding-right:14px;color:var(--code-ln);user-select:none}
+.ln.on{background:var(--code-hl);border-left-color:var(--board)}
+.ln.on .no{color:var(--board);font-weight:600}
+.t-k{color:#FF9E64}.t-s{color:#A9DC8C}.t-c{color:#7E88A8;font-style:italic}.t-n{color:#7DCFFF}.t-key{color:#9DB7FF}
+.ext-card{padding:26px 22px;color:var(--code-ink)}
+.ext-card .big{font-size:42px;line-height:1}
+.ext-card h4{font-family:var(--display);font-stretch:110%;font-size:22px;margin:10px 0 12px;color:#fff;font-weight:800}
+.ext-card pre{background:rgba(255,255,255,.06);border-left:3px solid var(--board);border-radius:0 8px 8px 0;padding:12px 14px;white-space:pre-wrap;word-break:break-word;font-family:var(--mono);font-size:13.5px;line-height:1.65;margin:0}
+.ext-card.bad pre{border-left-color:#F06A5E}
+.ext-card.ok pre{border-left-color:#46B87A}
+
+.board{background:var(--board);color:var(--board-ink);border-radius:4px;padding:14px 16px 16px;box-shadow:inset 0 0 0 3px var(--board),inset 0 0 0 5px var(--board-ink)}
+.board-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.tag{display:inline-flex;align-items:center;gap:6px;background:var(--board-ink);color:#fff;border-radius:999px;padding:1px 10px 0;font-size:12.5px;font-weight:500;white-space:nowrap}
+.tag i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.board-title{font-family:var(--display);font-stretch:112%;font-weight:800;font-size:clamp(20px,2vw,25px);line-height:1.15;margin-top:8px}
+.explain-text{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin-top:12px;font-size:16.5px;line-height:1.62}
+.explain-text code{white-space:normal;word-break:break-word}
+.explain-text .flow{display:block;margin-top:10px;padding:10px 12px;background:var(--surface-2);border-radius:8px;font-size:15px;line-height:1.55}
+
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px}
+.btn{font:inherit;font-weight:600;font-size:15px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);padding:8px 14px;border-radius:8px;cursor:pointer;min-height:42px;line-height:1.2}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--ink);color:var(--bg);flex:1 1 auto;min-width:110px}
+.btn.primary:hover{opacity:.92;background:var(--ink)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.kbd-hint{font-size:12.5px;color:var(--muted);width:100%;margin-top:2px}
+
+.stack ol{list-style:none;margin:0;padding:0;font-family:var(--mono);font-size:12.5px;line-height:1.55}
+.stack li{padding:2px 0;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stack li:last-child{color:var(--ink);font-weight:600}
+.stack li .arr{color:var(--track)}
+.stack .note{font-family:var(--body);font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.4}
+.term pre,.resp pre{background:var(--code-bg);color:#CFE3D5;border-radius:8px;margin:0;padding:10px 12px;font-family:var(--mono);font-size:12.5px;line-height:1.6;white-space:pre-wrap;word-break:break-word;overflow:auto}
+.term pre{min-height:128px;max-height:230px}
+.term .old{color:#6F7894}
+.term .new{color:var(--board)}
+.resp pre{max-height:260px;color:var(--code-ink)}
+.resp .empty{color:var(--muted);font-size:15px;padding:6px 0}
+.status{display:inline-block;font-weight:700;font-size:14px;padding:1px 11px 0;border-radius:999px;margin-bottom:8px;font-family:var(--body)}
+.status.s2{background:#1E7F47;color:#fff}.status.s4{background:#F4C430;color:#1B1F3B}.status.s5{background:#C23A2F;color:#fff}
+
+@media (max-width:1120px){
+  .sim{grid-template-columns:220px minmax(0,1fr);grid-template-rows:none;grid-template-areas:"explain explain" "ctrl ctrl" "files code" "stack code" "term resp"}
+}
+@media (max-width:760px){
+  .hero{padding-top:36px}
+  .sec{padding:36px 16px}
+  .wrap{padding:0 16px}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:thin}
+  .tab{flex:0 0 auto;max-width:210px}
+  .sim{display:flex;flex-direction:column}
+  .explain{order:1}.code{order:2}.term{order:3}.resp{order:4}.stack{order:5}.files{order:6}
+  .ctrl{order:9;position:sticky;bottom:0;z-index:5;border-radius:12px 12px 0 0;margin:0 -16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 20px rgba(0,0,0,.12)}
+  .kbd-hint{display:none}
+  .ctrl{flex-wrap:nowrap;gap:6px}
+  .ctrl .btn{font-size:14.5px;padding:8px 11px}
+  #bReset{display:none}
+  .btn.primary{min-width:0}
+  .code-body{max-height:400px;font-size:12.8px}
+  .explain-text{font-size:16px}
+}
+
+/* ---------- Roles ---------- */
+.roles{border-top:2px solid var(--ink)}
+.role{display:grid;grid-template-columns:minmax(170px,230px) minmax(0,1.3fr) minmax(0,1fr);gap:18px;padding:14px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.role-name{font-family:var(--mono);font-size:14px;font-weight:600;display:flex;gap:10px;align-items:baseline}
+.role-name span{font-family:var(--body);font-size:20px}
+.role-rail{color:var(--muted);font-size:15.5px;border-left:3px solid var(--board);padding-left:12px}
+.role-head{font-size:13.5px;color:var(--muted);font-weight:600;padding:8px 0;border-bottom:1px solid var(--line)}
+@media (max-width:760px){
+  .role{grid-template-columns:minmax(0,1fr);gap:4px}
+  .role-head{display:none}
+}
+
+/* ---------- next() rail ---------- */
+.flags{display:flex;flex-wrap:wrap;gap:10px 22px;margin:0 0 26px;font-size:15.5px}
+.flags div{display:flex;align-items:center;gap:8px}
+.flag{width:16px;height:12px;border-radius:2px;display:inline-block}
+.rail-wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:36px;align-items:start}
+.rail{list-style:none;margin:0;padding:0;position:relative}
+.rail::before{content:"";position:absolute;left:10px;top:12px;bottom:18px;width:6px;background:var(--go);border-radius:3px}
+.rail.red::before{background:repeating-linear-gradient(to bottom,var(--stop) 0 10px,transparent 10px 16px)}
+.st{position:relative;padding:0 0 22px 46px}
+.st::before{content:"";position:absolute;left:2px;top:3px;width:22px;height:22px;border-radius:50%;background:var(--surface);border:5px solid var(--ink)}
+.rail.red .st::before{border-color:var(--stop)}
+.st-name{font-family:var(--mono);font-weight:600;font-size:15px}
+.st-do{color:var(--muted);font-size:15.5px;margin:2px 0 4px}
+.ex{display:inline-block;font-size:13.5px;padding:1px 10px 0;border-radius:999px;border:1.5px solid currentColor;margin:4px 6px 0 0;font-weight:600}
+.ex.go{color:var(--go)}.ex.stop{color:var(--stop)}.ex.end{color:var(--info)}.ex.skip{color:var(--muted)}
+.rail-gap{font-size:14px;color:var(--stop);font-weight:600;margin:6px 0 14px 46px}
+.side-note{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--board);border-radius:0 10px 10px 0;padding:16px 18px;font-size:16px}
+.side-note h3{margin:0 0 8px;font-size:18px;font-family:var(--display);font-stretch:108%;font-weight:800}
+.side-note p{margin:0 0 10px}
+.side-note pre{background:var(--code-bg);color:var(--code-ink);font-family:var(--mono);font-size:12.8px;border-radius:8px;padding:10px 12px;overflow-x:auto;margin:6px 0 10px;line-height:1.6}
+@media (max-width:900px){.rail-wrap{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- Require tree ---------- */
+.deps-wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:36px;align-items:start}
+.deps-scroll{overflow-x:auto;padding-bottom:6px}
+.deps,.deps ul{list-style:none;margin:0;padding:0}
+.deps ul{padding-left:26px}
+.deps li{position:relative;padding:5px 0 5px 20px}
+.deps > li{padding-left:0}
+.deps ul > li::before{content:"";position:absolute;left:0;top:0;bottom:0;border-left:2px solid var(--track)}
+.deps ul > li:last-child::before{bottom:auto;height:22px}
+.deps ul > li::after{content:"";position:absolute;left:0;top:22px;width:16px;border-top:2px solid var(--track)}
+.dn{display:inline-flex;gap:9px;align-items:center;background:var(--surface);border:1.5px solid var(--ink);border-radius:8px;padding:4px 11px 4px 5px;font-family:var(--mono);font-size:13px;white-space:nowrap}
+.dn.pkg{border-style:dashed;border-color:var(--track);color:var(--muted)}
+.dn small{font-family:var(--body);color:var(--muted);font-size:12.5px}
+.ord{background:var(--board);color:var(--board-ink);border-radius:50%;min-width:24px;height:24px;display:inline-grid;place-items:center;font-family:var(--body);font-weight:700;font-size:12.5px;padding-top:1px}
+.dn.pkg .ord{background:var(--surface-2);color:var(--muted)}
+@media (max-width:900px){.deps-wrap{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- Concepts ---------- */
+.concepts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 40px}
+.concept{border-left:4px solid var(--ink);padding:2px 0 2px 16px}
+.concept h3{margin:0 0 4px;font-family:var(--mono);font-size:15.5px;font-weight:600}
+.concept p{margin:0;color:var(--muted);font-size:16px}
+.concept p b{color:var(--ink)}
+@media (max-width:760px){.concepts{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- Mistakes ---------- */
+.mistakes{list-style:none;margin:0;padding:0;counter-reset:m}
+.mistake{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px 28px;padding:20px 0;border-top:1px solid var(--line)}
+.mistake h3{margin:0 0 6px;font-size:18px;font-weight:700;line-height:1.3}
+.mistake p{margin:0;color:var(--muted);font-size:15.5px}
+.mistake .errmsg{display:block;margin-top:8px;font-family:var(--mono);font-size:12.5px;color:var(--stop);word-break:break-word}
+.pair{display:grid;gap:8px}
+.pair pre{margin:0;background:var(--code-bg);color:var(--code-ink);font-family:var(--mono);font-size:12.8px;line-height:1.6;border-radius:8px;padding:10px 12px 10px 38px;overflow-x:auto;position:relative}
+.pair pre::before{position:absolute;left:12px;top:10px;font-family:var(--body);font-weight:700}
+.pair .bad::before{content:"✗";color:#F06A5E}
+.pair .good::before{content:"✓";color:#46B87A}
+@media (max-width:820px){.mistake{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- Quiz ---------- */
+.quiz{display:grid;gap:18px;max-width:860px}
+.q{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.q h3{margin:0 0 10px;font-size:17.5px;font-weight:700;line-height:1.35}
+.q-opts{display:grid;gap:8px}
+.q-opt{font:inherit;text-align:left;border:1.5px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:8px;padding:9px 12px;cursor:pointer;font-size:15.5px;line-height:1.4}
+.q-opt:hover:not(:disabled){border-color:var(--ink)}
+.q-opt:disabled{cursor:default}
+.q-opt.right{border-color:var(--go);background:color-mix(in srgb,var(--go) 14%,var(--surface));font-weight:600}
+.q-opt.wrong{border-color:var(--stop);background:color-mix(in srgb,var(--stop) 12%,var(--surface))}
+.q-why{margin:10px 0 0;font-size:15.5px;color:var(--muted)}
+.q-why b{color:var(--ink)}
+.score{font-weight:700;font-size:18px;margin-top:4px}
+.btn.small{min-height:36px;padding:6px 12px;font-size:14px}
+
+footer{padding:30px 20px 60px;color:var(--muted);font-size:15px}
+footer p{max-width:70ch;margin:0}
+
+
+.series{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:14.5px;padding:14px 20px 0}
+.series span{color:var(--muted)}
+.series a{color:var(--ink);font-weight:600;text-decoration:none;border-bottom:2px solid var(--line);padding-bottom:1px}
+.series a:hover{border-bottom-color:var(--ink)}
+.series a[aria-current="page"]{border-bottom-color:var(--board)}
+.newb{margin-left:auto;flex:0 0 auto;font-family:var(--body);font-size:11px;font-weight:700;background:var(--req);color:#fff;border-radius:999px;padding:0 7px;line-height:1.6}
+.tree-row.on .newb{background:var(--board-ink)}
+.tnm{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sim{grid-template-columns:268px minmax(0,1fr) minmax(0,370px)}
+@media (max-width:1120px){.sim{grid-template-columns:262px minmax(0,1fr)}}
+.three-src{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.src{border-top:5px solid var(--tc);padding-top:10px}
+.src h3{margin:0 0 4px;font-family:var(--mono);font-size:16px}
+.src p{margin:0 0 8px;color:var(--muted);font-size:15.5px}
+.src pre,.urlbox{background:var(--code-bg);color:var(--code-ink);font-family:var(--mono);font-size:12.8px;border-radius:8px;padding:10px 12px;overflow-x:auto;margin:0;line-height:1.6}
+.urlbox{font-size:14.5px;margin:0 0 20px;padding:14px 16px}
+.urlbox .u1{color:#FF9E64}.urlbox .u2{color:#B596F5}.urlbox .u3{color:#46B87A}.urlbox .u4{color:#86A8FF}
+@media (max-width:860px){.three-src{grid-template-columns:minmax(0,1fr)}}
+.tbl-wrap{overflow-x:auto;border-top:2px solid var(--ink)}
+.tbl{width:100%;border-collapse:collapse;font-size:15.5px;min-width:620px}
+.tbl th{text-align:left;font-size:13.5px;color:var(--muted);font-weight:600;padding:9px 12px 9px 0;border-bottom:1px solid var(--line)}
+.tbl td{padding:11px 12px 11px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl td code{white-space:nowrap}
+.mth{font-family:var(--mono);font-weight:600;font-size:13px;padding:1px 8px;border-radius:4px;color:#fff;display:inline-block}
+.m-get{background:#1E7F47}.m-post{background:#2B59C3}.m-put{background:#9A6600}.m-del{background:#C23A2F}
+.task-list{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-width:820px}
+.task-list li label{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:start;font-size:16px;cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.task-list input{width:18px;height:18px;margin:3px 0 0;accent-color:var(--go)}
+.task-list input:checked + span{color:var(--muted);text-decoration:line-through}
+.task-list code{white-space:normal}
+.rel{display:grid;grid-template-columns:minmax(0,1fr) 120px minmax(0,1fr);gap:0;align-items:center;max-width:900px}
+.coll{white-space:pre;background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:12px 14px;font-family:var(--mono);font-size:12.8px;line-height:1.65;overflow-x:auto}
+.coll b{display:block;white-space:normal;font-family:var(--body);color:#fff;font-size:14.5px;margin-bottom:6px}
+.coll .hl{background:rgba(244,196,48,.22);color:#F4C430;border-radius:3px;padding:0 3px}
+.arrow{text-align:center;font-size:13px;color:var(--muted);font-weight:600;padding:0 6px}
+.arrow::before{content:"";display:block;height:4px;background:var(--board);margin:0 0 6px;border-radius:2px}
+@media (max-width:760px){.rel{grid-template-columns:minmax(0,1fr)}.arrow{padding:10px 0}.arrow::before{width:4px;height:26px;margin:0 auto 6px}}
+.pair2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.pair2 .lbl{font-weight:700;font-size:15px;margin-bottom:6px}
+.pair2 pre{margin:0;background:var(--code-bg);color:var(--code-ink);font-family:var(--mono);font-size:12.8px;border-radius:8px;padding:10px 12px;overflow-x:auto;line-height:1.6}
+@media (max-width:760px){.pair2{grid-template-columns:minmax(0,1fr)}}
+.where2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+@media (max-width:820px){.where2{grid-template-columns:minmax(0,1fr)}}
+
+
+</style>
+</head>
+<body>
+<nav class="series wrap" aria-label="Series"><span>Seekhne ki series:</span><a href="0a-functions.html">0A. Functions</a><a href="0b-objects-json.html">0B. Objects + JSON</a><a href="0c-modules-errors.html">0C. Modules + Errors</a><a href="1-flow.html">1. Flow simulator</a><a href="2-errors.html">2. Error padhna</a><a href="3-login-jwt.html">3. Login + JWT</a><a href="4-crud.html">4. CRUD</a><a href="5-models.html">5. Models ka rishta</a><a href="6-deploy.html" aria-current="page">6. Deploy</a><a href="7-async.html">7. Async flow</a><a href="8-validation.html">8. Validation + Middleware</a><a href="9-http-rest.html">9. HTTP + REST</a><a href="index.html">Saare parts</a></nav>
+<header class="hero wrap">
+  <h1>Deploy: apni API ko internet pe daalo</h1>
+  <p class="lede">Ab tak sab <code>localhost</code> pe tha — laptop band, API band. Is part mein database <b>MongoDB Atlas</b> pe jaayega aur server <b>Render</b> pe, dono free. Aakhir mein tumhare paas ek asli link hoga jo duniya mein kahin se bhi chalega.</p>
+  <div class="metros"><div class="metro" style="--c:var(--info)"><div class="metro-name">Taiyaari <small>ek baar</small></div><ol class="stops"><li>package.json</li><li>PORT</li><li>gitignore</li><li>Atlas</li><li>git push</li></ol></div><div class="metro" style="--c:var(--go)"><div class="metro-name">Render <small>har push pe</small></div><ol class="stops"><li>GitHub</li><li>npm install</li><li>npm start</li><li>Atlas connect</li><li>Live 🎉</li></ol></div></div>
+  <a class="cta" href="#sim">Simulator mein step by step dekho</a>
+</header>
+<hr class="rule">
+<section id="sim" class="wrap sec" aria-labelledby="simTitle">
+  <h2 id="simTitle">Simulator: ek-ek step chalao</h2>
+  <p class="sec-lede">Tabs ko order mein chalao — yahi deploy ka asli order hai. Aakhri tab mein woh errors hain jo pehli baar deploy mein lagbhag sabko aate hain.</p>
+  <div class="tabs" role="tablist" id="tabs" aria-label="Scenarios"></div>
+  <p class="scn-intro" id="scnIntro"></p>
+  <div class="track" id="track" aria-label="Steps"></div>
+  <div class="sim">
+    <aside class="panel files" aria-label="Project files"><h3>Project files</h3><div id="tree"></div><h3>Bahar ki duniya</h3><div id="ext"></div><p class="legend-mini">Peeli = abhi yahan hain. Hari bindi = is scenario mein chal chuki hai.</p></aside>
+    <div class="panel code" aria-live="polite"><div class="code-head"><span id="codePath"></span><span id="codeLine"></span></div><div class="code-body" id="codeBody"></div></div>
+    <div class="explain"><div class="board"><div class="board-top"><span id="stepNo"></span><span class="tag" id="stepTag"></span></div><div class="board-title" id="stepTitle"></div></div><div class="explain-text" id="stepText"></div></div>
+    <div class="ctrl" aria-label="Controls"><button class="btn" id="bReset" type="button">Shuru se</button><button class="btn" id="bPrev" type="button">Peeche</button><button class="btn primary" id="bNext" type="button">Aage</button><button class="btn" id="bAuto" type="button">Auto chalao</button><div class="kbd-hint">Keyboard pe ← aur → keys se bhi chala sakte ho.</div></div>
+    <div class="panel stack"><h3>Call stack — kaun kiske andar</h3><ol id="stack"></ol><p class="note">Sabse neeche wala abhi chal raha hai.</p></div>
+    <div class="panel term"><h3>Terminal</h3><pre id="term"></pre></div>
+    <div class="panel resp"><h3>Client ko response</h3><div id="resp"></div></div>
+  </div>
+</section>
+
+<hr class="rule">
+<section class="wrap sec" aria-labelledby="cmpTitle">
+  <h2 id="cmpTitle">Local vs Live — kya badla, kya nahi</h2>
+  <p class="sec-lede"><b>Code bilkul wahi hai.</b> Sirf kahan chal raha hai aur settings kahan se aa rahi hain, woh badla.</p>
+  <div class="tbl-wrap"><table class="tbl">
+    <thead><tr><th></th><th>Local (laptop)</th><th>Live (Render)</th></tr></thead>
+    <tbody>
+      <tr><td><b>Server</b></td><td>Tumhara computer</td><td>Render ka Linux computer</td></tr>
+      <tr><td><b>Database</b></td><td><code>localhost:27017</code> ya Atlas</td><td>Atlas</td></tr>
+      <tr><td><b>Settings</b></td><td><code>.env</code> file</td><td>Render → Environment</td></tr>
+      <tr><td><b>Chalane ka command</b></td><td><code>npm run dev</code> (nodemon)</td><td><code>npm start</code> (node)</td></tr>
+      <tr><td><b>PORT</b></td><td>5000</td><td>Render deta hai (aksar 10000)</td></tr>
+      <tr><td><b>NODE_ENV</b></td><td>development (stack dikhta hai)</td><td>production (stack null)</td></tr>
+      <tr><td><b>URL</b></td><td><code>http://localhost:5000</code></td><td><code>https://my-node-app.onrender.com</code></td></tr>
+    </tbody>
+  </table></div>
+</section>
+<hr class="rule">
+<section class="wrap sec" aria-labelledby="ckTitle">
+  <h2 id="ckTitle">Deploy checklist</h2>
+  <p class="sec-lede">Deploy karte waqt ise khol ke rakho aur tick karte jao. Progress save rahegi.</p>
+  <ol class="task-list" id="checklist"></ol>
+</section>
+<hr class="rule">
+<section class="wrap sec" aria-labelledby="freeTitle">
+  <h2 id="freeTitle">Free plan ki sachchai</h2>
+  <div class="where2">
+    <div class="side-note"><h3>Render Free</h3><p>15 minute tak koi request na aaye to server so jaata hai. Agli request use jagati hai — lagbhag 1 minute. Practice, portfolio aur demo ke liye bilkul theek.</p><p style="margin:0">Hamesha jaagta server chahiye to paid plan lena padta hai.</p></div>
+    <div class="side-note"><h3>Atlas M0</h3><p>512 MB jagah, koi time limit nahi. Seekhne aur chhote projects ke liye kaafi.</p><p style="margin:0">Plans aur limits badalte rehte hain — deploy se pehle dono ki website pe ek baar dekh lena.</p></div>
+  </div>
+</section>
+<hr class="rule">
+<section class="wrap sec" aria-labelledby="quizTitle">
+  <h2 id="quizTitle">Khud ko test karo</h2>
+  <div class="quiz" id="quiz"></div>
+  <div style="display:flex;gap:12px;align-items:center;margin-top:16px;flex-wrap:wrap"><div class="score" id="score"></div><button class="btn small" id="qReset" type="button">Quiz dobara karo</button></div>
+</section>
+<footer class="wrap"><p>Phase 1 poora! 🎉 Ab tumhare paas internet pe chalti hui ek asli API hai — login, CRUD aur ownership ke saath. Phase 2 mein ise mazboot banayenge: validation, roles, pagination, file upload.</p><p class="credit" style="margin-top:12px">Banaya: <b style="color:var(--ink)">Dipanshu Rajput</b> · Node.js backend seekhne ki series (Hinglish)</p>
+</footer>
+
+<script type="text/plain" id="f-pkg">{
+  "name": "my-node-app",
+  "version": "1.0.0",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": { /* express, mongoose, cors, morgan, dotenv, bcryptjs, jsonwebtoken, express-async-handler */ },
+  "devDependencies": { "nodemon": "^3.1.0" }
+}</script>
+<script type="text/plain" id="f-gi">node_modules
+.env</script>
+<script type="text/plain" id="f-env">PORT=5000
+DATABASE_URL=mongodb+srv://aman:MyStrongPass123@cluster0.ab12cd.mongodb.net/mydatabase?retryWrites=true&w=majority&appName=Cluster0
+NODE_ENV=development
+JWT_SECRET=koi_lamba_random_secret_yahan</script>
+<script type="text/plain" id="f-server">// server.js
+require('dotenv').config();
+const app = require('./src/app.js');
+const connectDB = require('./src/config/db.js');
+
+const PORT = process.env.PORT || 5000;
+
+const startServer = async () => {
+  await connectDB();
+
+  app.listen(PORT, () => {
+    console.log(`🚀 Server running in ${process.env.NODE_ENV} mode on port ${PORT}`);
+  });
+};
+
+startServer();</script>
+<script type="text/plain" id="f-db">// src/config/db.js
+const mongoose = require('mongoose');
+
+const connectDB = async () => {
+  try {
+    const conn = await mongoose.connect(process.env.DATABASE_URL);
+    console.log(`🍃 MongoDB Connected: ${conn.connection.host}`);
+  } catch (error) {
+    console.error(`❌ Database connection failed: ${error.message}`);
+    process.exit(1);
+  }
+};
+
+module.exports = connectDB;</script>
+
+<script>
+(function(){
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const R = (a,b) => { const o=[]; for(let i=a;i<=b;i++) o.push(i); return o; };
+const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const TAGS = {
+  start:["Shuruaat","#86A8FF"], req:["require — file load","#B596F5"], def:["Sirf define hua","#A3ABBD"],
+  call:["Function call","#86A8FF"], reg:["List mein register","#3CC2AC"], mw:["Middleware","#E5B64A"],
+  skip:["Skip","#A3ABBD"], match:["Match","#46B87A"], db:["Database","#3CC2AC"], res:["Response gaya","#46B87A"],
+  err:["Error","#F06A5E"], log:["Terminal log","#86A8FF"], cfg:["Config","#B596F5"], done:["Poora hua","#46B87A"],
+  inreq:["Request aayi","#86A8FF"], check:["Check","#E5B64A"], exp:["Export","#B596F5"], sec:["Security","#F06A5E"],
+  cloud:["Cloud","#86A8FF"], git:["Git","#E5B64A"]
+};
+const AH = "// express-async-handler andar se:\nconst asyncHandler = (fn) => (req, res, next) =>\n  Promise.resolve(fn(req, res, next)).catch(next);";
+const BOOT = ["[nodemon] starting `node server.js`","🍃 MongoDB Connected: localhost","🚀 Server running in development mode on port 5000"];
+const TOKEN_A = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY2ZjNkMGUy…";
+function buildFiles(map){ Object.keys(map).forEach(k => { map[k].lines = document.getElementById(map[k].id).textContent.split("\n"); }); return map; }
+function quizSetup(QUIZ){
+  let answers = {};
+  function build(){
+    answers = {};
+    $("quiz").innerHTML = QUIZ.map((q,qi) =>
+      '<div class="q" data-q="'+qi+'"><h3>'+(qi+1)+'. '+esc(q[0])+'</h3><div class="q-opts">'+
+      q[1].map((o,oi) => '<button type="button" class="q-opt" data-o="'+oi+'">'+esc(o)+'</button>').join("")+
+      '</div><p class="q-why" hidden></p></div>').join("");
+    upd();
+  }
+  function upd(){
+    const d = Object.keys(answers).length, r = Object.values(answers).filter(Boolean).length;
+    $("score").textContent = d === 0 ? "Score: abhi shuru karo" : "Score: " + r + " / " + QUIZ.length + (d === QUIZ.length ? (r === QUIZ.length ? " — ekdum pakka!" : r >= 3 ? " — badhiya, thoda revise" : " — simulator ek baar aur chalao") : "");
+  }
+  $("quiz").addEventListener("click", e => {
+    const b = e.target.closest(".q-opt"); if(!b) return;
+    const box = b.closest(".q"), qi = +box.dataset.q, oi = +b.dataset.o, q = QUIZ[qi];
+    if(qi in answers) return;
+    answers[qi] = oi === q[2];
+    box.querySelectorAll(".q-opt").forEach((x,i) => { x.disabled = true; if(i === q[2]) x.classList.add("right"); else if(i === oi) x.classList.add("wrong"); });
+    const why = box.querySelector(".q-why");
+    why.innerHTML = (answers[qi] ? "<b>Sahi!</b> " : "<b>Nahi, sahi jawab hara wala hai.</b> ") + esc(q[3]);
+    why.hidden = false; upd();
+  });
+  $("qReset").addEventListener("click", build);
+  build();
+}
+function mistakesSetup(MIST){
+  $("mistakes").innerHTML = MIST.map(m =>
+    '<li class="mistake"><div><h3>'+esc(m[0])+'</h3><p>'+esc(m[1])+'</p>'+(m[2]?'<span class="errmsg">'+esc(m[2])+'</span>':'')+'</div>'+
+    '<div class="pair"><pre class="bad">'+m[3].split("\n").map(l=>hl(l,"js")).join("\n")+'</pre><pre class="good">'+m[4].split("\n").map(l=>hl(l,"js")).join("\n")+'</pre></div></li>').join("");
+}
+function checklistSetup(id, key, items){
+  let st = {}; try { st = JSON.parse(localStorage.getItem(key) || "{}") || {}; } catch(e){ st = {}; }
+  const el = $(id);
+  el.innerHTML = items.map((t,i) => '<li><label><input type="checkbox" data-i="'+i+'"'+(st[i]?" checked":"")+'><span>'+t+'</span></label></li>').join("");
+  el.addEventListener("change", e => { const c = e.target.closest("input"); if(!c) return; st[c.dataset.i] = c.checked; try { localStorage.setItem(key, JSON.stringify(st)); } catch(err){} });
+}
+const FILES = buildFiles({
+  "package.json": {id:"f-pkg", lang:"js"},
+  ".gitignore": {id:"f-gi", lang:"env"},
+  ".env": {id:"f-env", lang:"env"},
+  "server.js": {id:"f-server", lang:"js"},
+  "src/config/db.js": {id:"f-db", lang:"js"}
+});
+const TREE = [
+  {name:"my-node-app/", d:0},{key:"package.json", name:"package.json", d:1},{key:".gitignore", name:".gitignore", d:1},{key:".env", name:".env (sirf local)", d:1},{key:"server.js", name:"server.js", d:1},
+  {name:"src/", d:1},{key:"x0", name:"app.js", d:2},{name:"config/", d:2},{key:"src/config/db.js", name:"db.js", d:3},
+  {key:"x1", name:"controllers/ …", d:2},{key:"x2", name:"middlewares/ …", d:2},{key:"x3", name:"models/ …", d:2},{key:"x4", name:"routes/ …", d:2}
+];
+const EXT = [{key:"term", name:"⌨️ Terminal / Logs"},{key:"atlas", name:"🍃 MongoDB Atlas"},{key:"github", name:"🐙 GitHub"},{key:"render", name:"☁️ Render"},{key:"client", name:"📮 Postman"}];
+const LIVE = "https://my-node-app.onrender.com";
+const ATLAS_HOST = "ac-k3j2h1g-shard-00-01.ab12cd.mongodb.net";
+
+const SCN = [
+{ id:"prep", emoji:"🧰", name:"Code taiyaar karo", sub:"package.json, PORT, .gitignore",
+  intro:"Tumhare computer pe sab chal raha hai. Par kisi aur ke server pe chalane se pehle code mein 4 cheezein pakki karni hain.",
+  pre:[], respEmpty:"Abhi kuch deploy nahi hua.",
+  steps:[
+  {x:{g:"term",icon:"💻",title:"Abhi ki haalat",body:"$ npm run dev\n🍃 MongoDB Connected: localhost\n🚀 Server running in development mode on port 5000\n\nSab localhost pe — sirf tumhare computer pe."}, k:"start", t:"Local pe sab theek",
+   d:"<code>localhost</code> ka matlab hai \"yahi computer\". Tumhara laptop band → API band. Deploy ka matlab: code ko ek aise computer pe chalana jo <b>hamesha on</b> ho aur internet pe ho.", s:["tumhara laptop"]},
+  {f:"package.json", l:[6], k:"cfg", t:"start script: node, nodemon nahi",
+   d:"Render <code>npm start</code> chalayega. Wahan file save hoti hi nahi, to auto-restart ka kya kaam.<br><br>Aur ek jaal: jab <code>NODE_ENV=production</code> ho, to <code>npm install</code> devDependencies (nodemon) install hi nahi karta. <code>start</code> mein nodemon likha to: <code>nodemon: not found</code>."},
+  {f:"package.json", l:[9,10,11], k:"cfg", t:"engines — kaunsa Node version", d:"Render ko batata hai ki Node 22 ya usse naya chahiye. Na likho to Render apna default chun leta hai, jo tumhare local se alag ho sakta hai."},
+  {f:"server.js", l:[6], k:"cfg", t:"PORT environment se — hardcode nahi",
+   d:"Render khud ek <code>PORT</code> deta hai aur usi pe requests bhejta hai. <code>process.env.PORT || 5000</code> — Render pe Render wala, local pe 5000. Tumhara code pehle se sahi hai! 👍"},
+  {f:"server.js", l:[2], k:"cfg", t:"dotenv — Render pe .env hogi hi nahi",
+   d:"Koi baat nahi. <code>.env</code> file na mile to dotenv <b>chupchaap kuch nahi karta</b>, error nahi deta. Render pe values uski <b>Environment</b> settings se seedha <code>process.env</code> mein aati hain."},
+  {f:".gitignore", l:[1,2], k:"sec", t:".gitignore — kya GitHub pe NAHI jaana",
+   d:"<code>node_modules</code> — bahut bhaari, aur Render khud <code>npm install</code> karega.<br><code>.env</code> — passwords aur secrets. <b>Kabhi</b> GitHub pe nahi."},
+  {x:{g:"term",icon:"✅",title:"Taiyaar",body:"✓ start: node server.js\n✓ engines: node >=22\n✓ PORT = process.env.PORT\n✓ .gitignore: node_modules, .env",cls:"ok"}, k:"done", t:"Code ready", d:"Ab database ko cloud pe le jaana hai — agla tab.", s:["tumhara laptop"]}
+  ]},
+
+{ id:"atlas", emoji:"🍃", name:"MongoDB Atlas", sub:"Cloud database",
+  intro:"Tumhara MongoDB tumhare laptop pe hai — Render use dekh hi nahi sakta. Isliye cloud database chahiye. Atlas ka M0 plan free hai, bina time limit ke.",
+  pre:[], respEmpty:"Abhi kuch deploy nahi hua.",
+  steps:[
+  {x:{g:"atlas",icon:"🍃",title:"Cluster banao",body:"cloud.mongodb.com → Sign up (Google se bhi)\n→ Create cluster → Free (M0)\n→ Naam: Cluster0 → Create\n\n(1–3 minute lagte hain)"}, k:"cloud", t:"Free M0 cluster",
+   d:"<b>Cluster</b> = cloud pe tumhara MongoDB server. M0 mein 512 MB jagah milti hai — seekhne aur chhote projects ke liye kaafi.", s:["browser: Atlas"]},
+  {x:{g:"atlas",icon:"👤",title:"Database user",body:"Security → Database Access → Add user\nUsername: aman\nPassword: MyStrongPass123\n\n⚠️ Password mein @ : / # jaise symbols mat rakho"}, k:"sec", t:"Database ka user aur password",
+   d:"Ye tumhara Atlas <b>login</b> nahi hai — ye woh user hai jisse tumhara <b>code</b> database se judega. Password mein <code>@</code> jaise symbol ho to URL toot jaata hai — sirf letters aur numbers rakho, ya use encode karna padega."},
+  {x:{g:"atlas",icon:"🌐",title:"Network Access",body:"Security → Network Access → Add IP Address\n→ Allow access from anywhere\n→ 0.0.0.0/0"}, k:"sec", t:"Kaun connect kar sakta hai",
+   d:"By default Atlas sabko rokta hai. Render ka IP address fix nahi hota, isliye <code>0.0.0.0/0</code> (sab jagah se). Suraksha password se aati hai.<br><br>Seekhne ke liye theek hai. Bade projects mein sirf khaas IPs allow karte hain."},
+  {x:{g:"atlas",icon:"🔗",title:"Connection string",body:"Cluster → Connect → Drivers → copy:\n\nmongodb+srv://aman:<db_password>@cluster0.ab12cd.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0"}, k:"cloud", t:"Address copy karo", d:"Isme do cheezein khud bharni hain — agle step mein."},
+  {f:".env", l:[2], k:"cfg", t:"Local .env mein Atlas ka address",
+   d:"Do badlaav:<br>1. <code>&lt;db_password&gt;</code> ki jagah asli password — <b>brackets bhi hatao</b>.<br>2. <code>.net/</code> ke baad database ka naam: <code>mydatabase</code>. Na likho to data <code>test</code> naam ke database mein chala jaata hai."},
+  {f:"src/config/db.js", l:[6], k:"db", t:"Code mein kuch nahi badla!",
+   d:"Wahi <code>process.env.DATABASE_URL</code>. Sirf <b>value</b> badli. Yahi <code>.env</code> ka fayda hai — code ek, settings alag-alag."},
+  {x:{g:"term",icon:"⌨️",title:"Local pe test",body:"$ npm run dev\n🍃 MongoDB Connected: "+ATLAS_HOST+"\n🚀 Server running in development mode on port 5000",cls:"ok"}, k:"log", t:"Pehle local pe Atlas se jod ke dekho",
+   d:"Host ab <code>localhost</code> nahi, Atlas ka server hai. Yahan chal gaya, to deploy pe database ki problem nahi aayegi. <b>Hamesha ek-ek badlaav test karo.</b>", o:"🍃 MongoDB Connected: "+ATLAS_HOST},
+  {x:{g:"atlas",icon:"✅",title:"Database cloud pe",body:"Atlas → Browse Collections\n→ mydatabase → users, products\n(Postman se jo daaloge, yahan dikhega)",cls:"ok"}, k:"done", t:"Database ready", d:"Ab code GitHub pe.", s:["browser: Atlas"]}
+  ]},
+
+{ id:"git", emoji:"🐙", name:"GitHub pe push", sub:".env bachao",
+  intro:"Render tumhara code GitHub se uthayega. Push karte waqt sabse bada dhyaan: .env nahi jaani chahiye.",
+  pre:[], respEmpty:"Abhi kuch deploy nahi hua.",
+  steps:[
+  {x:{g:"term",icon:"⌨️",title:"Terminal",body:"$ git init\n$ git add .\n$ git status\n\nChanges to be committed:\n  new file:   .gitignore\n  new file:   package-lock.json\n  new file:   package.json\n  new file:   server.js\n  new file:   src/app.js\n  …"}, k:"git", t:"Commit se PEHLE git status",
+   d:"List dhyaan se dekho — <code>.env</code> aur <code>node_modules</code> <b>nahi</b> hone chahiye. Nahi hain ✓, kyunki .gitignore ne rok diya.", s:["git"], o:"$ git status  →  .env list mein nahi ✓"},
+  {x:{g:"term",icon:"⌨️",title:"Terminal",body:"$ git commit -m \"Deploy ready\"\n$ git branch -M main\n$ git remote add origin https://github.com/aman/my-node-app.git\n$ git push -u origin main"}, k:"git", t:"Commit aur push", d:"Pehle GitHub pe khaali repo banao, phir uska URL <code>remote add</code> mein.", o:"$ git push -u origin main  ✓"},
+  {x:{g:"github",icon:"🐙",title:"github.com/aman/my-node-app",body:"📁 src/\n📄 .gitignore\n📄 package-lock.json\n📄 package.json\n📄 server.js\n\n.env  → nahi hai ✓",cls:"ok"}, k:"git", t:"GitHub pe code — bina secrets ke", d:"Repo public ho tab bhi koi tumhara password nahi dekh sakta."},
+  {x:{g:"github",icon:"🚨",title:"Galti se .env push ho gayi?",body:"Sirf delete karna kaafi NAHI —\nGit history mein purana version rehta hai.\n\nTurant:\n1. Atlas mein database user ka password badlo\n2. JWT_SECRET badlo\n3. Phir .gitignore theek karke dobara push",cls:"bad"}, k:"sec", t:"Agar galti ho jaaye", d:"Bots GitHub pe leaked passwords minuton mein dhoondh lete hain. Password badalna hi asli ilaaj hai."},
+  {x:{g:"github",icon:"✅",title:"Ready",body:"Code GitHub pe ✓\nAb Render ko yahi repo dena hai",cls:"ok"}, k:"done", t:"Push ho gaya", d:"", s:["github"]}
+  ]},
+
+{ id:"render", emoji:"☁️", name:"Render pe deploy", sub:"Server cloud pe",
+  intro:"Ab Render ko bolenge: GitHub se code lo, npm install karo, npm start chalao. Dekho cloud pe tumhara server.js kaise chalta hai.",
+  pre:[], respEmpty:"Abhi deploy chal raha hai.",
+  steps:[
+  {x:{g:"render",icon:"☁️",title:"render.com",body:"Sign up (GitHub se)\n→ New → Web Service\n→ GitHub repo chuno: my-node-app"}, k:"cloud", t:"Naya Web Service", d:"Render ko GitHub ki permission do, taaki woh repo padh sake.", s:["Render dashboard"]},
+  {x:{g:"render",icon:"⚙️",title:"Settings",body:"Runtime:        Node\nBuild Command:  npm install\nStart Command:  npm start\nInstance Type:  Free"}, k:"cfg", t:"Do commands", d:"<b>Build</b> = ek baar, packages install. <b>Start</b> = server chalana — tumhari package.json ki <code>start</code> script."},
+  {x:{g:"render",icon:"🔐",title:"Environment Variables",body:"NODE_ENV      = production\nDATABASE_URL  = mongodb+srv://aman:MyStrongPass123@…/mydatabase?…\nJWT_SECRET    = koi_lamba_random_secret_yahan\n\nPORT → mat daalo, Render khud deta hai"}, k:"sec", t:"Yahi Render ki .env hai",
+   d:"Jo <code>.env</code> mein tha, woh yahan ek-ek karke daalo. Ab <code>NODE_ENV</code> <b>production</b> hai — iska asar baad mein dikhega."},
+  {x:{g:"term",icon:"📜",title:"Render logs (kuch aisa dikhega)",body:"==> Cloning from https://github.com/aman/my-node-app\n==> Running build command 'npm install'...\nadded 142 packages in 6s\n==> Build successful 🎉\n==> Deploying...\n==> Running 'npm start'"}, k:"log", t:"Build hua, ab start", d:"Logs tab hi ab tumhara terminal hai.", s:["Render server","npm start","node server.js"], o:"==> Build successful 🎉\n==> Running 'npm start'"},
+  {f:"server.js", l:[2], k:"cfg", t:"dotenv: .env nahi mili — koi baat nahi", d:"Values pehle se <code>process.env</code> mein hain, Render ne daali."},
+  {f:"server.js", l:[6], k:"cfg", t:"PORT = Render wala", d:"Render ne <code>process.env.PORT</code> mein apna port diya (aksar 10000). <code>|| 5000</code> kaam hi nahi aaya."},
+  {f:"src/config/db.js", l:[6,7], k:"db", t:"Atlas se connect", d:"Render ka server → internet → Atlas. Network Access 0.0.0.0/0 ki wajah se allow.", s:["Render server","startServer()","connectDB()"], o:"🍃 MongoDB Connected: "+ATLAS_HOST},
+  {f:"server.js", l:[11,12], k:"log", t:"🚀 production mode, port 10000", d:"Wahi line jo laptop pe chalti thi — bas values alag.", s:["Render server","app.listen(10000)"], o:"🚀 Server running in production mode on port 10000"},
+  {x:{g:"render",icon:"🎉",title:"Live!",body:"==> Your service is live 🎉\n\n"+LIVE,cls:"ok"}, k:"done", t:"Tumhari API internet pe hai",
+   d:"Ab ye link duniya mein kahin se bhi kaam karega. Aage se <code>git push</code> karoge to Render khud naya version deploy kar dega.", o:"==> Your service is live 🎉"}
+  ]},
+
+{ id:"live", emoji:"📮", name:"Live test", sub:"onrender.com pe Postman",
+  intro:"Ab localhost:5000 ki jagah Render ka link. Pehli request thodi slow hogi — kyun, ye dekho.",
+  pre:["==> Your service is live 🎉"], respEmpty:"Abhi tak koi request nahi gayi.",
+  steps:[
+  {x:{g:"client",icon:"📮",title:"Postman",body:"GET "+LIVE+"/health"}, k:"inreq", t:"Pehli live request", d:"<code>http://localhost:5000</code> ki jagah ab <code>https://…onrender.com</code>. Baaki path wahi.", s:["Postman → internet"]},
+  {x:{g:"render",icon:"😴",title:"Free plan: server so raha tha",body:"15 minute koi request nahi → Render ne server sula diya\nRequest aayi → server jaaga → npm start → DB connect\n→ tab request aage gayi\n\n⏳ lagbhag 1 minute"}, k:"cloud", t:"Pehli request ~1 minute",
+   d:"Ye bug nahi, free plan ka niyam hai. Uske baad wali requests fast hongi. Postman mein timeout aaye to dobara bhejo.", o:"==> Starting service...\n🍃 MongoDB Connected: "+ATLAS_HOST+"\n🚀 Server running in production mode on port 10000"},
+  {x:{g:"client",icon:"✅",title:"Postman",body:"200 OK"}, k:"res", t:"/health → 200", d:"Wahi Part 1 wala route — app.js line 14.", r:{c:200,t:"OK",b:'{\n  "status": "OK"\n}'}, o:"GET /health 200 2.104 ms - 15"},
+  {x:{g:"client",icon:"📮",title:"Postman",body:'POST '+LIVE+'/api/auth/register\n\n{ "name": "Aman", "email": "aman@gmail.com", "password": "aman123" }'}, k:"inreq", t:"Live pe register", d:"Ye user ab <b>Atlas</b> mein save hoga — Atlas ke Browse Collections mein dikh jaayega."},
+  {x:{g:"client",icon:"✅",title:"Postman",body:"201 Created"}, k:"res", t:"Token mila", d:"", r:{c:201,t:"Created",b:'{\n  "_id": "6703f1a2b3c4d5e6f7a8b9c0",\n  "name": "Aman",\n  "email": "aman@gmail.com",\n  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9…"\n}'}, o:"POST /api/auth/register 201 412.880 ms - 271"},
+  {x:{g:"client",icon:"📮",title:"Postman",body:"GET "+LIVE+"/api/galat-route"}, k:"inreq", t:"Galat route — production mein", d:"Part 1 ka errorHandler yaad hai? Ab uski ek line ka asar dikhega."},
+  {x:{g:"client",icon:"🛡️",title:"Postman",body:"404 Not Found"}, k:"res", t:"stack: null — production ki wajah se",
+   d:"<code>stack: process.env.NODE_ENV === 'production' ? null : err.stack</code> — Render pe NODE_ENV production hai, to stack chhup gaya. Bahar walon ko tumhare folder ka naksha nahi dikhega.", r:{c:404,t:"Not Found",b:'{\n  "message": "Not Found - /api/galat-route",\n  "stack": null\n}'}, o:"GET /api/galat-route 404 1.902 ms - 58"},
+  {x:{g:"client",icon:"🎉",title:"Sab kaam kar raha hai",body:"Local:  http://localhost:5000      + local MongoDB\nLive:   "+LIVE+"  + Atlas",cls:"ok"}, k:"done", t:"Ab ye link frontend ya dost ko de sakte ho", d:"", s:["(done)"]}
+  ]},
+
+{ id:"errs", emoji:"🚨", name:"Deploy ke errors", sub:"Render logs padho",
+  intro:"Pehli baar deploy mein kuch na kuch atakta hai — bilkul normal hai. Ye sabse common 6 hain. Har ek Render ke Logs tab mein dikhta hai.",
+  pre:[], respEmpty:"(Errors Render logs mein dikhte hain)",
+  steps:[
+  {x:{g:"term",icon:"🚨",title:"Render logs",body:"❌ Database connection failed: Could not connect to any servers in your MongoDB Atlas cluster. One common reason is that you're trying to access the database from an IP that isn't whitelisted.",cls:"bad"}, k:"err", t:"1. Atlas ne Render ko roka",
+   d:"Message khud bata raha hai: IP whitelisted nahi. <b>Fix:</b> Atlas → Network Access → <code>0.0.0.0/0</code> add karo, phir Render pe <b>Manual Deploy</b>.", s:["Render logs"], o:"❌ …IP that isn't whitelisted."},
+  {x:{g:"term",icon:"🚨",title:"Render logs",body:"❌ Database connection failed: bad auth : authentication failed",cls:"bad"}, k:"err", t:"2. Password galat",
+   d:"<b>Fix:</b> DATABASE_URL check karo — <code>&lt;db_password&gt;</code> ke brackets reh gaye? Password mein <code>@</code> ya <code>:</code> hai? Database user ka password (Atlas login wala nahi) daala?", o:"❌ …bad auth : authentication failed"},
+  {x:{g:"term",icon:"🚨",title:"Render logs",body:"> my-node-app@1.0.0 start\n> nodemon server.js\nsh: 1: nodemon: not found\n==> Exited with status 127",cls:"bad"}, k:"err", t:"3. start mein nodemon",
+   d:"Production mein nodemon install nahi hota. <b>Fix:</b> package.json mein <code>\"start\": \"node server.js\"</code>, push karo.", o:"sh: 1: nodemon: not found"},
+  {x:{g:"term",icon:"🚨",title:"Render logs",body:"Error: Cannot find module './routes/UserRoutes'\nRequire stack:\n- /opt/render/project/src/src/app.js\n…",cls:"bad"}, k:"err", t:"4. Laptop pe chala, Render pe nahi?",
+   d:"File ka naam <code>userRoutes.js</code> hai, require mein <code>UserRoutes</code>. Windows aur Mac capital/small ko same maante hain, isliye wahan chal gaya. Render <b>Linux</b> hai — wahan ye do alag naam hain. <b>Fix:</b> spelling bilkul file jaisi.", o:"Error: Cannot find module './routes/UserRoutes'"},
+  {x:{g:"client",icon:"🚨",title:"Postman — register pe",body:"500 Internal Server Error\n{ \"message\": \"secretOrPrivateKey must have a value\" }",cls:"bad"}, k:"err", t:"5. JWT_SECRET daalna bhool gaye",
+   d:"Server chal raha hai, par token banate hi fail. <b>Fix:</b> Render → Environment → <code>JWT_SECRET</code> add. Env variable badalne ke baad Render dobara deploy karta hai.", r:{c:500,t:"Internal Server Error",b:'{\n  "message": "secretOrPrivateKey must have a value",\n  "stack": null\n}'}},
+  {x:{g:"client",icon:"⏳",title:"Postman",body:"Sending request…  (40 second)\n— ya —\nCould not get response"}, k:"check", t:"6. Bahut slow / timeout",
+   d:"Shayad error hai hi nahi — free server so raha tha. ~1 minute ruk ke dobara bhejo. Render dashboard pe status dekho."},
+  {x:{g:"term",icon:"🧭",title:"Tareeka wahi",body:"Error padhna wala tareeka:\n1. Kya hua?   → main line\n2. Kahan?     → build mein ya start mein ya request pe\n3. Kyun?      → local aur Render mein kya alag hai?",cls:"ok"}, k:"done", t:"Logs = tumhara terminal",
+   d:"Deploy errors mein hamesha pucho: <b>local se kya alag hai?</b> Env variables, operating system (Linux), aur network (Atlas IP).", s:["Render logs"]}
+  ]}
+];
+/* ---------- Highlighter ---------- */
+const TOK = /(\/\/.*$|\/\*.*?\*\/)|(`(?:[^`\\]|\\.)*`|'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")|\b(const|let|async|await|require|return|if|try|catch|new|true|false|null|module|exports)\b|\b(\d+)\b/g;
+function hl(line, lang){
+  if(lang === "env"){
+    const i = line.indexOf("=");
+    if(i < 0) return esc(line);
+    return '<span class="t-key">'+esc(line.slice(0,i))+'</span>='+'<span class="t-s">'+esc(line.slice(i+1))+'</span>';
+  }
+  let out = "", last = 0, m;
+  TOK.lastIndex = 0;
+  while((m = TOK.exec(line))){
+    out += esc(line.slice(last, m.index));
+    const cls = m[1] ? "c" : m[2] ? "s" : m[3] ? "k" : "n";
+    out += '<span class="t-'+cls+'">'+esc(m[0])+'</span>';
+    last = TOK.lastIndex;
+  }
+  return out + esc(line.slice(last));
+}
+
+/* ---------- State ---------- */
+let si = 0, cur = 0, timer = null;
+
+function buildTabs(){
+  $("tabs").innerHTML = SCN.map((s,i) =>
+    '<button class="tab" role="tab" type="button" data-i="'+i+'" aria-selected="'+(i===si)+'"><b>'+s.emoji+' '+esc(s.name)+'</b><span>'+esc(s.sub)+'</span></button>'
+  ).join("");
+}
+function buildTrack(){
+  const sc = SCN[si];
+  $("track").innerHTML = sc.steps.map((s,i) =>
+    '<button type="button" data-i="'+i+'" class="'+(s.k==="err"?"err":"")+'" aria-label="Step '+(i+1)+': '+esc(s.t)+'" title="'+(i+1)+'. '+esc(s.t)+'"></button>'
+  ).join("");
+}
+function lineLabel(l){
+  if(!l || !l.length) return "";
+  if(l.length === 1) return "Line " + l[0];
+  const mn = Math.min.apply(null,l), mx = Math.max.apply(null,l);
+  return (mx - mn + 1 === l.length) ? "Lines " + mn + "–" + mx : "Lines " + l.join(", ");
+}
+
+function render(scrollCode){
+  const sc = SCN[si], steps = sc.steps, st = steps[cur], n = steps.length;
+
+  document.querySelectorAll(".tab").forEach((b,i) => b.setAttribute("aria-selected", String(i===si)));
+  $("scnIntro").textContent = sc.intro;
+
+  /* track */
+  const tb = $("track").children;
+  for(let i=0;i<tb.length;i++){
+    tb[i].classList.toggle("done", i < cur);
+    tb[i].classList.toggle("cur", i === cur);
+    if(i === cur) tb[i].setAttribute("aria-current","step"); else tb[i].removeAttribute("aria-current");
+  }
+  const tk = $("track"), cb = tb[cur];
+  if(cb){ tk.scrollTo({left: Math.max(0, cb.offsetLeft - tk.clientWidth/2), behavior: reduceMotion ? "auto" : "smooth"}); }
+
+  /* board */
+  $("stepNo").textContent = "Step " + (cur+1) + " / " + n;
+  const tg = TAGS[st.k] || TAGS.call;
+  $("stepTag").innerHTML = '<i style="background:'+tg[1]+'"></i>' + esc(tg[0]);
+  $("stepTitle").textContent = st.t;
+  $("stepText").innerHTML = st.d;
+
+  /* code panel */
+  const body = $("codeBody");
+  if(st.f){
+    const F = FILES[st.f], on = new Set(st.l || []);
+    $("codePath").textContent = st.f;
+    $("codeLine").textContent = lineLabel(st.l);
+    body.innerHTML = '<div class="lines">' + F.lines.map((ln,i) =>
+      '<div class="ln'+(on.has(i+1)?" on":"")+'"><span class="no">'+(i+1)+'</span><span class="tx">'+(hl(ln, F.lang) || " ")+'</span></div>'
+    ).join("") + '</div>';
+    const first = body.querySelector(".ln.on");
+    if(first){
+      const top = first.offsetTop - body.clientHeight/3;
+      body.scrollTo({top: Math.max(0, top), behavior: (reduceMotion || !scrollCode) ? "auto" : "smooth"});
+    }
+  } else {
+    const x = st.x;
+    $("codePath").textContent = "Bahar ki duniya";
+    $("codeLine").textContent = x.title;
+    body.innerHTML = '<div class="ext-card '+(x.cls||"")+'"><div class="big" aria-hidden="true">'+x.icon+'</div><h4>'+esc(x.title)+'</h4><pre>'+esc(x.body)+'</pre></div>';
+    body.scrollTop = 0;
+  }
+
+  /* files tree */
+  const seen = new Set();
+  for(let i=0;i<=cur;i++){ const s = steps[i]; if(s.f) seen.add(s.f); if(s.x) seen.add("x:"+s.x.g); }
+  $("tree").innerHTML = TREE.map(r => {
+    if(!r.key) return '<div class="tree-row folder" style="padding-left:'+(6+r.d*14)+'px"><span class="dot"></span>'+esc(r.name)+'</div>';
+    const cls = (st.f===r.key ? " on" : "") + (seen.has(r.key) ? " seen" : "");
+    return '<div class="tree-row'+cls+'" style="padding-left:'+(6+r.d*14)+'px"><span class="dot"></span><span class="tnm">'+esc(r.name)+'</span>'+(r.isNew?'<span class="newb">naya</span>':'')+'</div>';
+  }).join("");
+  $("ext").innerHTML = EXT.map(e => {
+    const cls = (st.x && st.x.g===e.key ? " on" : "") + (seen.has("x:"+e.key) ? " seen" : "");
+    return '<div class="tree-row'+cls+'" style="font-family:var(--body);font-size:14px"><span class="dot"></span>'+esc(e.name)+'</div>';
+  }).join("");
+
+  /* stack */
+  let stack = null;
+  for(let i=cur;i>=0;i--){ if(steps[i].s){ stack = steps[i].s; break; } }
+  stack = stack || ["node server.js"];
+  $("stack").innerHTML = stack.map((s,i) =>
+    '<li style="padding-left:'+(i*12)+'px">'+(i ? '<span class="arr">↳ </span>' : '')+esc(s)+'</li>'
+  ).join("");
+
+  /* terminal */
+  const tl = (sc.pre||[]).map(t => '<span class="old">'+esc(t)+'</span>');
+  for(let i=0;i<=cur;i++){
+    if(steps[i].o) steps[i].o.split("\n").forEach(t => tl.push('<span class="'+(i===cur?"new":"")+'">'+esc(t)+'</span>'));
+  }
+  const term = $("term");
+  term.innerHTML = tl.length ? tl.join("\n") : '<span class="old">(abhi terminal khaali hai)</span>';
+  term.scrollTop = term.scrollHeight;
+
+  /* response */
+  let r = null;
+  for(let i=cur;i>=0;i--){ if(steps[i].r){ r = steps[i].r; break; } }
+  $("resp").innerHTML = r
+    ? '<span class="status s'+Math.floor(r.c/100)+'">'+r.c+' '+esc(r.t)+'</span><pre>'+esc(r.b)+'</pre>'
+    : '<div class="empty">'+esc(sc.respEmpty)+'</div>';
+
+  /* controls */
+  $("bPrev").disabled = cur === 0;
+  $("bReset").disabled = cur === 0;
+  const last = cur === n-1;
+  $("bNext").textContent = last ? (si < SCN.length-1 ? "Agla scenario" : "Sab ho gaya 🎉") : "Aage";
+  $("bNext").disabled = last && si === SCN.length-1;
+  if(last && timer) stopAuto();
+}
+
+function go(i, scroll){ const n = SCN[si].steps.length; cur = Math.max(0, Math.min(n-1, i)); render(scroll !== false); }
+function setScn(i){ stopAuto(); si = i; cur = 0; buildTrack(); render(false); }
+function next(){
+  const n = SCN[si].steps.length;
+  if(cur < n-1) go(cur+1);
+  else if(si < SCN.length-1){ setScn(si+1); document.querySelector('.tab[data-i="'+si+'"]').scrollIntoView({block:"nearest",inline:"nearest"}); }
+}
+function prev(){ if(cur > 0) go(cur-1); }
+function stopAuto(){ if(timer){ clearInterval(timer); timer = null; } $("bAuto").textContent = "Auto chalao"; }
+function toggleAuto(){
+  if(timer){ stopAuto(); return; }
+  if(cur === SCN[si].steps.length-1) go(0);
+  $("bAuto").textContent = "Roko";
+  timer = setInterval(() => { if(cur < SCN[si].steps.length-1) go(cur+1); else stopAuto(); }, 3200);
+}
+
+$("tabs").addEventListener("click", e => { const b = e.target.closest(".tab"); if(b) setScn(+b.dataset.i); });
+$("track").addEventListener("click", e => { const b = e.target.closest("button"); if(b){ stopAuto(); go(+b.dataset.i); } });
+$("bNext").addEventListener("click", () => { stopAuto(); next(); });
+$("bPrev").addEventListener("click", () => { stopAuto(); prev(); });
+$("bReset").addEventListener("click", () => { stopAuto(); go(0); });
+$("bAuto").addEventListener("click", toggleAuto);
+document.addEventListener("keydown", e => {
+  if(e.altKey || e.ctrlKey || e.metaKey) return;
+  const t = e.target; if(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+  if(e.key === "ArrowRight"){ e.preventDefault(); stopAuto(); next(); }
+  else if(e.key === "ArrowLeft"){ e.preventDefault(); stopAuto(); prev(); }
+});
+
+buildTabs(); buildTrack(); render(false);
+
+/* ---------- Hero stop animation index ---------- */
+document.querySelectorAll(".stops").forEach((ol, k) => { ol.querySelectorAll("li").forEach((li,i) => li.style.setProperty("--i", i + k*4)); });
+
+
+checklistSetup("checklist", "deploy-checklist-v1", [
+  "<code>package.json</code> mein <code>\"start\": \"node server.js\"</code>",
+  "<code>package.json</code> mein <code>engines</code> — Node version",
+  "<code>server.js</code> mein <code>process.env.PORT || 5000</code>",
+  "<code>.gitignore</code> mein <code>node_modules</code> aur <code>.env</code>",
+  "Atlas pe Free (M0) cluster bana",
+  "Atlas database user (password mein @ : / nahi)",
+  "Atlas Network Access: <code>0.0.0.0/0</code>",
+  "Local <code>.env</code> mein Atlas URL — password aur database naam ke saath",
+  "Local pe <code>npm run dev</code> → Atlas se connect ✓",
+  "<code>git status</code> mein <code>.env</code> nahi hai ✓ → push",
+  "Render: Build <code>npm install</code>, Start <code>npm start</code>, Free",
+  "Render Environment: <code>NODE_ENV</code>, <code>DATABASE_URL</code>, <code>JWT_SECRET</code>",
+  "Logs mein 🚀 dikha → <code>/health</code> pe Postman se 200 ✓"
+]);
+quizSetup([
+  ["Render pe .env file nahi hoti. To DATABASE_URL kahan se aata hai?", ["GitHub se","Render ki Environment settings se","Atlas khud bhejta hai","Nahi aata, error aayega"], 1, "Render apne Environment variables seedha process.env mein daalta hai. dotenv .env na mile to chup rehta hai."],
+  ["start script mein nodemon kyun nahi?", ["nodemon slow hai","Production mein devDependencies install nahi hoti, aur auto-restart ki zaroorat bhi nahi","Render nodemon ban karta hai","Node ka version"], 1, "NODE_ENV=production pe npm install devDependencies chhod deta hai → nodemon: not found."],
+  ["Atlas mein 0.0.0.0/0 kyun daala?", ["Speed ke liye","Render ka IP fix nahi hota, to sab jagah se allow karna pada","Free plan ki zaroorat","Password ki jagah"], 1, "Security database user ke password se aati hai. Bade projects mein IPs restrict karte hain."],
+  ["Laptop (Windows) pe chala, Render pe 'Cannot find module ./routes/UserRoutes'. Kyun?", ["Render mein bug","Linux capital/small letters ko alag maanta hai — file ka naam userRoutes.js hai","node_modules nahi gaya","PORT galat"], 1, "require ki spelling bilkul file jaisi honi chahiye."],
+  ["Render free plan pe pehli request 1 minute kyun leti hai?", ["Internet slow","15 minute khaali rehne pe server so jaata hai, pehli request use jagati hai","Atlas slow hai","Code mein galti"], 1, "Ye free plan ka niyam hai. Paid plan pe server hamesha jaagta rehta hai."]
+]);
+})();
+
+</script>
+</body>
+</html>
